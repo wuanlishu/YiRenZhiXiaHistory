@@ -1,0 +1,6371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一人之下 · 角色经历整理器</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --paper:#ffffff; --ink:#24211d; --muted:#7b756b;
+    --line:#e6e2d9; --accent:#a63a2b; --accent-soft:#f9ece9;
+    --hover:#faf8f4; --shadow:0 1px 3px rgba(36,33,29,.06),0 8px 24px rgba(36,33,29,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1500px;margin:0 auto;padding:20px 22px 16px;display:flex;flex-direction:column;min-height:100vh}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .title-row{display:flex;align-items:center;gap:12px}
+  .seal{
+    width:34px;height:34px;border-radius:6px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:17px;font-weight:700;
+    box-shadow:0 2px 6px rgba(166,58,43,.25);
+  }
+  h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.5px}
+  .subtitle{margin:2px 0 0;color:var(--muted);font-size:12px}
+  .save-hint{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#5b9a68;display:inline-block}
+
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .tabs{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line);background:#fcfbf8}
+  .tab{
+    appearance:none;border:1px solid transparent;border-bottom:none;background:transparent;
+    color:var(--muted);font:inherit;font-size:13px;padding:9px 18px;cursor:pointer;
+    border-radius:7px 7px 0 0;display:flex;align-items:center;gap:8px;transition:.15s;
+  }
+  .tab:hover{color:var(--ink);background:#f4f1ea}
+  .tab.active{color:var(--accent);background:var(--paper);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:10px}
+  .badge{font-size:11px;background:#eeeae1;color:var(--muted);border-radius:10px;padding:0 7px;line-height:18px}
+  .tab.active .badge{background:var(--accent-soft);color:var(--accent)}
+
+  .bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#fcfbf8;font-size:12px;color:var(--muted)}
+  .bar.show{display:flex}
+  .bar input[type=number]{width:70px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:12px;color:var(--ink);outline:none;background:#fff}
+  .bar input[type=number]:focus{border-color:var(--accent)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+  .seg button{border:none;background:#fff;padding:5px 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .legend{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .legend-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .search{
+    flex:1;min-width:170px;max-width:300px;padding:7px 11px;border:1px solid var(--line);
+    border-radius:6px;font:inherit;font-size:13px;background:#fff;color:var(--ink);outline:none;
+  }
+  .search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 12px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{background:#f6f3ec;border-color:#d8d2c6}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#8f3023}
+  .btn.danger{color:#a63a2b}
+  .spacer{flex:1}
+
+  .ancient{border-bottom:1px solid var(--line);background:#fbfaf7;font-size:12px;color:#6b645a}
+  .ancient summary{cursor:pointer;padding:7px 16px;font-weight:600;user-select:none}
+  .ancient summary:hover{color:var(--accent)}
+  .ancient-body{padding:0 16px 10px;display:grid;gap:5px;line-height:1.6;border-top:1px dashed #e8e3d9}
+  .table-scroll{overflow:auto;max-height:calc(100vh - 290px);min-height:300px}
+  table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  thead th{position:sticky;top:0;z-index:2;background:#f8f6f1;color:#5a544c;font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none;cursor:pointer}
+  thead th:hover{background:#f1ede5}
+  tbody td{padding:9px 12px;border-bottom:1px solid #f0ede6;vertical-align:top;min-width:110px;max-width:460px;white-space:nowrap}
+  tbody tr:hover{background:var(--hover)}
+  tbody td.wrap{white-space:normal;min-width:260px;line-height:1.55}
+  tbody td.id-cell{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--accent);font-weight:600;white-space:nowrap}
+  .ref-link{color:var(--accent);cursor:pointer;text-decoration:none;border-bottom:1px dotted rgba(166,58,43,.45)}
+  .ref-link:hover{background:var(--accent-soft);border-bottom-style:solid}
+  .ops{white-space:nowrap;width:100px;position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -8px rgba(0,0,0,.15)}
+  tbody tr:hover .ops{background:var(--hover)}
+  .ops button{border:none;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:2px 5px;border-radius:4px}
+  .ops button:hover{color:var(--accent);background:var(--accent-soft)}
+  .ops button.del:hover{color:#b42318;background:#fdecea}
+  .empty{padding:40px 20px;text-align:center;color:var(--muted)}
+
+  /* 人物 × 年份 矩阵 */
+  table.matrix{min-width:100%;table-layout:fixed}
+  .matrix thead th{padding:0;border-bottom:1px solid var(--line);cursor:default;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
+  .matrix thead th:hover{background:#f8f6f1}
+  .matrix thead tr:first-child th{top:0;height:32px;padding:0 10px;font-size:13px;vertical-align:middle;white-space:nowrap}
+  .matrix thead tr:nth-child(2) th{top:32px;min-height:28px;padding:3px 8px;font-size:11px;font-weight:400;color:#948d81;vertical-align:middle;background:#fbfaf7;line-height:1.25}
+  .matrix .corner{position:sticky;left:0;z-index:6 !important;background:#f3f0e9 !important;min-width:158px;width:158px;box-shadow:2px 0 4px -3px rgba(0,0,0,.18);border-right:1px solid var(--line)}
+  .matrix th.year{text-align:center;border-left:1px solid #ece8df;min-width:46px;width:46px;color:#a39c90;font-weight:500}
+  .matrix th.year.has-event{min-width:230px;width:230px;color:var(--ink);font-weight:700;font-size:14px}
+  .matrix th.year.key-year{color:var(--accent);background:#fdf5f2}
+  .matrix th.year .yr-tag{font-size:10px;color:var(--accent);margin-left:3px}
+  .matrix .name-col{position:sticky;left:0;z-index:3;background:#fff;min-width:158px;width:158px;border-right:1px solid var(--line);box-shadow:2px 0 4px -3px rgba(0,0,0,.15)}
+  .matrix tbody tr:hover .name-col{background:var(--hover)}
+  .matrix tbody tr[data-person-row] .name-col{cursor:pointer}
+  .matrix tbody tr[data-person-row] .name-col:hover .person-name{color:var(--accent)}
+  .matrix .person-name{font-weight:600;font-size:13px}
+  .matrix .person-faction{display:block;font-size:11px;color:#9a9387;font-weight:400;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .matrix .group-row td{background:#f2efe8;padding:6px 10px;font-size:12px;font-weight:600;color:#6b645a;border-bottom:1px solid var(--line)}
+  .matrix .group-row .name-col{position:sticky;left:0;z-index:4;background:#f2efe8}
+  .matrix .group-row .group-bar{background:#f2efe8;border-bottom:1px solid var(--line)}
+  .matrix td.cell{border-left:1px solid #ece8df;min-width:46px;width:46px;padding:6px 8px;vertical-align:top;max-width:230px;white-space:normal;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
+  .matrix td.cell.has-event{min-width:230px;width:230px}
+  .matrix td.cell.key-cell{background:#fffbf9}
+  .ev-item{display:block;position:relative;padding:4px 7px 4px 9px;margin-bottom:4px;border-radius:5px;background:#f7f5f0;border:1px solid #ece8df;cursor:pointer;line-height:1.45;font-size:12px;white-space:normal;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
+  .ev-item:last-child{margin-bottom:0}
+  .ev-item:hover{background:var(--accent-soft);border-color:#e9cbc4}
+  .ev-item.core{background:#fdf0ec;border-color:#f0d2ca;box-shadow:inset 2px 0 0 var(--accent)}
+  .ev-item.important{background:#fdf7f0;border-color:#efe0cf}
+  .ev-item .ev-text{color:#5a544c}
+  .cell-add{border:none;background:none;color:#c7c1b6;font-size:14px;cursor:pointer;opacity:0;padding:0 3px;line-height:1}
+  .matrix td.cell:hover .cell-add{opacity:1}
+  .cell-add:hover{color:var(--accent)}
+  .flash{animation:flash 1.8s ease}
+  @keyframes flash{0%,100%{background:transparent}20%,60%{background:#fde5de}}
+
+  /* 动态关系网图 */
+  .graph-area{display:none;background:#fcfbf8;min-height:600px}
+  .graph-area.show{display:flex;align-items:stretch}
+  .graph-canvas{flex:1;min-width:0;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,#fdfcf9 0%,#f7f4ed 100%)}
+  #graphSvg{width:100%;height:620px;display:block;touch-action:none}
+  .graph-hint{position:absolute;left:14px;bottom:12px;font-size:11px;color:#9a9387;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:5px;padding:4px 9px;pointer-events:none}
+  .edge{stroke:#cbc4b7;stroke-width:1.2;transition:stroke .2s,stroke-width .2s,opacity .2s}
+  .edge.dim{opacity:.08}
+  .edge.active{stroke:var(--accent);stroke-width:2.4}
+  .edge-label{font-size:10px;fill:#8b5a4d;text-anchor:middle;pointer-events:none;opacity:0;transition:opacity .2s}
+  .edge-label.active{opacity:1}
+  .node{cursor:pointer}
+  .node .node-scale{transform-box:fill-box;transform-origin:center;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+  .node.dim{opacity:.14}
+  .node.neighbor .node-scale{transform:scale(1.14)}
+  .node.focus .node-scale{transform:scale(1.45)}
+  .node .halo{fill:none;stroke:var(--accent);stroke-width:2;opacity:0;transition:opacity .2s}
+  .node.focus .halo{opacity:.45}
+  .node .main{stroke-width:2.3;transition:stroke-width .2s}
+  .node text{font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#2c2823}
+  .node.focus text{font-size:12px}
+  .node.search-hit .halo{opacity:.7;stroke:#d69a5c}
+
+  .graph-info{width:330px;flex-shrink:0;border-left:1px solid var(--line);background:#fff;padding:16px 18px;overflow:auto;max-height:620px}
+  .info-eyebrow{font-size:11px;color:#9a9387;letter-spacing:1px;margin-bottom:8px}
+  .info-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .info-head h3{margin:0;font-size:18px;font-weight:650}
+  .info-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+  .pill{font-size:11px;padding:2px 8px;border-radius:11px;background:#f1eee7;color:#6b645a}
+  .bio{font-size:13px;color:#4e4840;line-height:1.65;margin:0 0 14px}
+  .info-sec{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+  .info-sec label{display:block;font-size:11px;color:#9a9387;font-weight:600;margin-bottom:6px}
+  .info-sec p{margin:0;font-size:12px;color:#5a544c;line-height:1.6}
+  .event-tags{display:flex;gap:5px;flex-wrap:wrap}
+  .event-tag{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:4px;cursor:pointer;border:none}
+  .event-tag:hover{background:#f3dcd6}
+  .rel-people{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .rel-people li{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px;transition:.15s;background:#fcfbf8}
+  .rel-people li:hover{background:var(--accent-soft);border-color:#e9cbc4}
+  .rel-people li .mini-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .rel-people li strong{color:var(--ink);white-space:nowrap}
+  .rel-people li .rel-type{color:#7b756b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rel-people li .rel-ev{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--accent);font-size:11px}
+  .info-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .info-actions .btn{font-size:12px;padding:6px 10px}
+  .legend-item{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#7b756b}
+  .legend-item i{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  .rel-list{display:none;border-top:1px solid var(--line);padding:10px 14px;background:#fff;max-height:260px;overflow:auto}
+  .rel-list.show{display:block}
+  .rel-list h4{margin:0 0 8px;font-size:12px;color:#7b756b}
+  .rel-list table{width:100%;min-width:620px;font-size:12px}
+  .rel-list thead th{position:static;background:#f8f6f1;padding:6px 10px}
+  .rel-list tbody td{padding:5px 10px;min-width:80px}
+
+  footer{padding:10px 14px;border-top:1px solid var(--line);background:#fcfbf8;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .mask{position:fixed;inset:0;background:rgba(36,33,29,.38);display:none;place-items:center;z-index:20;padding:16px}
+  .mask.show{display:grid}
+  .dialog{background:#fff;border-radius:10px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(36,33,29,.2)}
+  .dialog h2{margin:0;font-size:16px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .form{padding:16px 20px;overflow:auto;display:grid;gap:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .field label .id-hint,.field label .field-hint{font-weight:400;color:#a19a8e;margin-left:8px;font-size:11px}
+  .field input,.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;color:var(--ink);background:#fff;outline:none;resize:vertical}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .field input[type=hidden]{display:none}
+  .picker{border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden}
+  .picker-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#fbfaf7;border-bottom:1px solid var(--line)}
+  .picker-bar input{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:12px;background:#fff;outline:none;resize:none}
+  .picker-bar button{flex:none;padding:5px 9px;font-size:12px;border:1px solid #d9c2bb;background:#fff6f3;color:var(--accent);border-radius:5px;cursor:pointer;font-family:inherit}
+  .picker-bar button:hover{background:var(--accent-soft)}
+  .picker-list{max-height:144px;overflow:auto;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+  .picker-opt{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:#5a544c;cursor:pointer;background:#fff;user-select:none}
+  .picker-opt:hover{border-color:var(--accent);background:#fff9f7}
+  .picker-opt.checked{background:var(--accent-soft);border-color:#e3b8ad;color:#8e3a2b}
+  .picker-opt input{display:none}
+  .picker.single .picker-opt[data-opt=""]{color:#a19a8e}
+  .picker-empty{font-size:12px;color:#a19a8e;padding:4px}
+  .mini-add{padding:8px;border-top:1px solid var(--line);background:#fdfbf8;display:none;gap:6px;flex-wrap:wrap;align-items:center}
+  .mini-add.show{display:flex}
+  .mini-add input,.mini-add select{flex:1 1 110px;min-width:90px;width:auto;padding:5px 7px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:12px;background:#fff;resize:none}
+  .mini-add button{padding:5px 10px;font-size:12px;border-radius:5px;border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit}
+  .mini-add button.save{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dialog-actions{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(12px);background:#24211d;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:30}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <div class="title-row">
+        <div class="seal">炁</div>
+        <div>
+          <h1>一人之下 · 角色经历整理器</h1>
+          <p class="subtitle">人物年表 × 动态关系网 · 依据官方「异人档案」及萌娘百科编年史补齐 · 本地保存</p>
+        </div>
+      </div>
+    </div>
+    <div class="save-hint"><span class="dot"></span><span id="saveState">数据保存在本机浏览器 localStorage</span></div>
+  </header>
+
+  <div class="panel">
+    <div class="tabs" id="tabs"></div>
+
+    <details class="ancient" id="ancientBox">
+      <summary>远古与古代背景 · 编年史无明确年份条目（5）</summary>
+      <div class="ancient-body">
+        <div><strong>传说时期 · 涿鹿之战</strong>：黄帝大臣术士风后删改上古奇门，演化出 1080 局风后奇门，炎黄联盟取得胜利；黄帝、炎帝与蚩尤的能力成为后世异人研究炁的滥觞。</div>
+        <div><strong>传说时期 · 商朝末年</strong>：牧野之战中术士姜尚整改风后奇门，演变出 72 局太公奇门，后被后人夸张演绎并赋予神格概念。</div>
+        <div><strong>封建时期 · 北宋</strong>：紫阳山人张伯端在秦岭某山谷中制造能让普通人得炁的气局，并将功法刻在「九曲盘桓洞」洞壁上。</div>
+        <div><strong>封建时期 · 元末明初</strong>：黑衣宰相姚广孝成为全性掌门。</div>
+        <div><strong>故事主线 · 三一门篇（回忆）</strong>：李慕玄回忆三一门往事，无明确故事年份（已并入 1943 年三一门之变条目的章节标注）。</div>
+      </div>
+    </details>
+    <div class="bar" id="matrixBar">
+      <span>年份范围</span>
+      <input type="number" id="yearStart" min="1900" max="2100" title="起始年份">
+      <span>—</span>
+      <input type="number" id="yearEnd" min="1900" max="2100" title="结束年份">
+      <span class="seg">
+        <button data-view="full" class="on">连续年份（含空白）</button>
+        <button data-view="compact">仅显示有记载年份</button>
+      </span>
+      <span class="spacer"></span>
+      <span class="legend"><i style="background:#a63a2b"></i>核心节点</span>
+      <span class="legend"><i style="background:#d69a5c"></i>重要节点</span>
+    </div>
+
+    <div class="bar" id="graphBar">
+      <input class="search" id="graphSearch" type="search" placeholder="搜索关系网中的人物…">
+      <button class="btn" id="addPersonBtn">+ 新增人物</button>
+      <button class="btn" id="relListBtn">关系清单</button>
+      <button class="btn" id="relayoutBtn">重新布局</button>
+      <span class="spacer"></span>
+      <span class="legend-wrap" id="graphLegend"></span>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="搜索人物 / 事件…">
+      <button class="btn primary" id="addBtn">+ 新增事件</button>
+      <span class="spacer"></span>
+      <button class="btn" id="exportBtn">导出 JSON</button>
+      <button class="btn" id="importBtn">导入 JSON</button>
+      <button class="btn danger" id="resetBtn">恢复示例</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="table-scroll" id="tableScroll"><table id="table"></table></div>
+
+    <div class="graph-area" id="graphArea">
+      <div class="graph-canvas" id="graphCanvas">
+        <svg id="graphSvg" viewBox="0 0 1400 760" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="graph-hint">鼠标移到节点上可放大并查看人物介绍与关系人物 · 按住节点可拖动</div>
+      </div>
+      <aside class="graph-info" id="graphInfo"></aside>
+    </div>
+
+    <div class="rel-list" id="relList"></div>
+    <footer>
+      <span id="countInfo"></span>
+      <span id="tipInfo"></span>
+    </footer>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h2 id="dialogTitle">编辑记录</h2>
+    <form class="form" id="form"></form>
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="cancelBtn">取消</button>
+      <button class="btn primary" type="submit" form="form">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const STORAGE_KEY = "yirenzhixia_organizer_v8";
+  const V7_KEY = "yirenzhixia_organizer_v7";
+  const V6_KEY = "yirenzhixia_organizer_v6";
+  const V5_KEY = "yirenzhixia_organizer_v5";
+  const V4_KEY = "yirenzhixia_organizer_v4";
+  const V3_KEY = "yirenzhixia_organizer_v3";
+  const V2_KEY = "yirenzhixia_organizer_v2";
+  const LEGACY_KEY = "yirenzhixia_organizer_v1";
+  const LEVELS = ["核心","重要","一般"];
+  const STATE_DONE = "已梳理";
+  const FACTION_COLORS = {
+    "天师府":"#a63a2b", "哪都通":"#2f6f8f", "吕家村":"#8b5a2b", "全性":"#6b4c7a",
+    "武当":"#3f7d58", "武侯派":"#b07a2b", "王家":"#7a3b4c", "碧游村":"#4a6b8a",
+    "陆家":"#5c8a6b", "唐门":"#6b6b5c", "三一门":"#c06a3a", "天下会":"#3b7c8a",
+    "曜星社":"#9a4d6e", "术字门":"#7a6c4a", "纳森岛":"#528068", "散人":"#8a8378",
+    "济世堂":"#4d8a7a", "上清":"#6b5ca6", "天工堂":"#a87b3a", "凉山":"#7a8c46", "家传术士":"#6a6f8c",
+    "燕武堂":"#7b6b8a", "乐园":"#8a4b42", "贝希摩斯":"#48688a", "求真会":"#8a7b4a",
+    "未分类":"#8a8378"
+  };
+
+  const SCHEMA = {
+    "events": {
+      "label": "事件",
+      "columns": [
+        "事件ID",
+        "故事时间",
+        "叙事章节",
+        "地点",
+        "参与者",
+        "派系",
+        "事件摘要",
+        "阶段",
+        "节点等级",
+        "梳理状态",
+        "年份",
+        "人物分述（每行「姓名：仅该人物的经历」）"
+      ],
+      "wide": [
+        "参与者",
+        "派系",
+        "事件摘要",
+        "人物分述（每行「姓名：仅该人物的经历」）"
+      ],
+      "primary": "事件ID",
+      "selects": {
+        "8": [
+          "核心",
+          "重要",
+          "一般"
+        ],
+        "9": [
+          "待梳理",
+          "已梳理"
+        ]
+      },
+      "rows": [
+        [
+          "E11",
+          "1900年",
+          "前史·出生",
+          "龙虎山、陕西蓝田",
+          "张之维、无根生",
+          "天师府、全性",
+          "张之维出生；无根生出生于陕西蓝田，被冯道士收养，取名冯曜。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1900",
+          "张之维：出生于龙虎山，后来成为天师府第六十五代天师，人称「一绝顶」。\n无根生：出生于陕西蓝田，被冯道士收养，取名冯曜，日后接掌全性。"
+        ],
+        [
+          "E12",
+          "1905年",
+          "前史·出生",
+          "陆家",
+          "陆瑾",
+          "陆家",
+          "陆瑾出生，后拜入三一门左若童门下，人称「一生无暇」，位列十佬。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1905",
+          "陆瑾：出生于陆家，后拜入三一门左若童门下，人称「一生无暇」，位列十佬。"
+        ],
+        [
+          "E33",
+          "1910～1920年间（具体不明，列于1910）",
+          "前史·梁挺屠门",
+          "unknown",
+          "梁挺",
+          "全性",
+          "1910～1920年间，梁挺屠灭师门，具体时间不明；后于1938年得无根生允诺助其完成心愿。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1910",
+          "梁挺：约在1910～1920年间屠灭师门，具体时间不明；1938年得无根生允诺助其完成心愿。"
+        ],
+        [
+          "E00",
+          "1921年",
+          "前史·投身三一门",
+          "三一门",
+          "李慕玄、陆瑾",
+          "三一门",
+          "李慕玄投身三一门，两个月后到山下书院学习；陆瑾亦于这一时期拜入三一门左若童门下（陆瑾具体入门年份推定）。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1921",
+          "李慕玄：投身三一门，两个月后到山下书院学习；后因对试炼不满转投全性王耀祖。\n陆瑾：约于此时拜入三一门左若童门下（具体入门年份未见明确记载），后成为三一门弟子。"
+        ],
+        [
+          "E14",
+          "1923年",
+          "前史·师承",
+          "三一门、全性",
+          "李慕玄、王耀祖",
+          "全性、三一门",
+          "李慕玄随全性王耀祖学艺。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1923",
+          "李慕玄：随全性王耀祖学艺，后于1928年学得「倒转八方」。\n王耀祖：收李慕玄为弟子，带其学艺。"
+        ],
+        [
+          "E13",
+          "1928年",
+          "前史·陆家寿宴",
+          "陆家",
+          "张之维、陆瑾、李慕玄",
+          "陆家、天师府、全性",
+          "陆家寿宴，年轻一辈比武时张之维一巴掌打哭陆瑾；同年李慕玄学得「倒转八方」（人磁）。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1928",
+          "张之维：陆家寿宴上参与年轻一辈比武，一巴掌打哭陆瑾。\n陆瑾：陆家寿宴上比武时被张之维一巴掌打哭。\n李慕玄：同年学得「倒转八方」（人磁）。"
+        ],
+        [
+          "E15",
+          "1931年",
+          "前史·切磋",
+          "龙虎山",
+          "张怀义、张之维、张静清",
+          "天师府",
+          "张怀义首次与师兄张之维切磋落败，此事成为其日后修习与逃亡生涯的伏笔。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1931",
+          "张怀义：首次与师兄张之维切磋落败，此事成为其日后修习与逃亡生涯的伏笔。\n张之维：与师弟张怀义切磋并取胜。\n张静清：在龙虎山见证张怀义与张之维切磋。"
+        ],
+        [
+          "E34",
+          "1933年",
+          "前史·无根生入全性",
+          "全性、唐门",
+          "无根生、许新、董昌",
+          "全性、唐门",
+          "无根生首次出现并加入全性，初遇唐门许新、董昌。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1933",
+          "无根生：首次出现并加入全性，初遇唐门许新、董昌。\n许新：随董昌初遇刚加入全性的无根生。\n董昌：与许新一同初遇无根生。"
+        ],
+        [
+          "E35",
+          "1938年",
+          "前史·守关与心愿",
+          "全性",
+          "无根生、莫名居士、梁挺",
+          "全性、王家",
+          "无根生剃度帮全性恶人莫名居士守关，莫名居士开悟后被王家带走；同年无根生允诺助梁挺完成心愿，梁挺自此跟随无根生两年。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1938",
+          "无根生：剃度帮全性恶人莫名居士守关；同年允诺助梁挺完成心愿，梁挺自此跟随两年。\n莫名居士：全性恶人，得无根生剃度守关，开悟后被王家带走（王家为势力，具体人物未载）。\n梁挺：得无根生允诺助其完成心愿，从此跟随无根生两年之久。"
+        ],
+        [
+          "E16",
+          "1940年",
+          "锈铁·绵山之战",
+          "绵山、透天窟窿",
+          "许新、董昌、杨烈、无根生、梁挺、赵老板",
+          "唐门、全性",
+          "异人界全面加入抗战。6月赵老板委托唐门斩首比壑山忍者头目；绵山一战唐门以惨烈伤亡重创比壑忍，无根生与梁挺来到战场，梁挺身死，许新、董昌再遇无根生；10月唐门与比壑忍在透天窟窿开展10v10决斗。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1940",
+          "许新：随唐门执行赵老板委托，斩首比壑山忍者头目；绵山一战伤亡惨重，再遇无根生，10月参与透天窟窿10v10决斗。\n董昌：与许新同赴绵山之战，再遇无根生，10月参与透天窟窿10v10决斗。\n杨烈：随唐门出战绵山，是「十去三归」的幸存者之一。\n无根生：与梁挺来到绵山战场，与许新、董昌再遇。\n梁挺：允诺助无根生完成心愿后随行两年，绵山之战中身死。\n赵老板：6月委托唐门斩首比壑山忍者头目。"
+        ],
+        [
+          "E17",
+          "1941年",
+          "前史·再遇",
+          "唐门、龙虎山",
+          "许新、董昌、张怀义、无根生",
+          "唐门、天师府、全性",
+          "许新、董昌第三次遇到无根生；张怀义亦偶遇无根生，三十六贼结义的线索逐渐汇聚。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1941",
+          "许新：与董昌第三次遇到无根生，三十六贼结义的线索逐渐汇聚。\n董昌：与许新第三次遇到无根生。\n张怀义：偶遇无根生，三十六贼结义的线索逐渐汇聚。\n无根生：先后与许新、董昌及张怀义相遇，结义线索渐明。"
+        ],
+        [
+          "E18",
+          "1943年",
+          "前史·三一门之变／三一门篇回忆",
+          "三一门",
+          "无根生、李慕玄、左若童、陆瑾",
+          "全性、三一门",
+          "无根生陪李慕玄闯三一门，导致三一门门长左若童仙逝，三一门与全性结下血海深仇；李慕玄避祸海外，无根生性情大变。",
+          "一·甲申前史",
+          "核心",
+          "待梳理",
+          "1943",
+          "无根生：陪李慕玄易容闯三一门，与左若童交手并助其突破逆生三重，间接导致左若童仙逝；此后性情大变。\n李慕玄：恳请并随无根生闯三一门，间接导致左若童仙逝，避祸海外（纳森岛），人称「全性恶童」；后在三一门篇回忆往事。\n左若童：与无根生交手，借神明灵突破逆生三重却发现仍不能通天，道心崩塌不久仙逝。\n陆瑾：因左若童仙逝与全性结下血海深仇，此后立志为师报仇。"
+        ],
+        [
+          "E01",
+          "1944年",
+          "甲申之乱·三十六贼",
+          "二十四节气谷",
+          "无根生、张怀义、端木瑛、周圣、风天养、郑子布、谷畸亭、阮丰、马本在、许新、董昌",
+          "全性、天师府、各异人门派",
+          "无根生邀三十五名旧识齐聚二十四节气谷结义，名单泄露后各门派联手清理门户；幸存九人再聚并悟出八奇技（炁体源流、双全手、风后奇门、拘灵遣将、六库仙贼、通天箓、大罗洞观、神机百炼），甲申之乱爆发。",
+          "一·甲申前史",
+          "核心",
+          "待梳理",
+          "1944",
+          "无根生：邀三十五名旧识齐聚二十四节气谷结义，为三十六贼带头人（排行第四）；名单泄露后引发甲申之乱。\n张怀义：参与三十六贼结义并悟出八奇技「炁体源流」，名单泄露后遭各门派追杀，自此流亡。\n端木瑛：参与结义并悟出八奇技「双全手」，事后返家探望亲人。\n周圣：参与结义并悟出八奇技「风后奇门」，事后将秘籍交予武当同门。\n风天养：参与结义并悟出八奇技「拘灵遣将」，事后被王家擒获。\n郑子布：参与结义并悟出八奇技「通天箓」，事后遭抓捕折磨。\n谷畸亭：参与结义并悟出八奇技「大罗洞观」，事后被术字门围攻。\n阮丰：参与结义并悟出八奇技「六库仙贼」，甲申之乱后远走修行。\n马本在：参与结义并悟出八奇技「神机百炼」，甲申之乱中携家人逃亡。\n许新：参与结义，名单泄露后拒绝背叛结义兄弟，后继任唐门门长。\n董昌：参与结义，名单泄露后拒绝背叛结义兄弟，选择被门派处决。"
+        ],
+        [
+          "E19",
+          "1944年",
+          "甲申之乱·三一门覆灭",
+          "三一门",
+          "陆瑾、无根生",
+          "三一门、全性",
+          "陆瑾率三一门仅剩门人围杀无根生为师报仇，身受重伤，三一门自此绝户，无根生下落不明。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1944",
+          "陆瑾：率三一门仅剩门人围杀无根生为师报仇，身受重伤，三一门自此绝户。\n无根生：遭陆瑾率众围杀，重伤后下落不明。"
+        ],
+        [
+          "E20",
+          "1944年",
+          "甲申之乱·宝儿姐苏醒",
+          "四川某山洞",
+          "冯宝宝、徐翔",
+          "待定／哪都通（未成立）",
+          "冯宝宝苏醒于四川某座山洞，失去此前记忆，被徐翔父母捡到带回家中，取名「阿无」。（注：此处时间线与甲申之乱或有冲突，需关注后续剧情的解释或勘误）",
+          "一·甲申前史",
+          "核心",
+          "待梳理",
+          "1944",
+          "冯宝宝：1944年夏苏醒于四川山洞，失去此前记忆，被徐翔父母捡回收养并取名「阿无」（时间线与甲申之乱或有冲突，待后续勘误）。\n徐翔：儿时父母在四川捡回失忆的冯宝宝，此后长期陪伴并帮她寻访身世。"
+        ],
+        [
+          "E21",
+          "1944年",
+          "甲申之乱·八奇技流散",
+          "武当、术字门、王家",
+          "周圣、周蒙、谷畸亭、胡图、风天养、王蔼",
+          "武当、术字门、王家、凉山",
+          "周圣将风后奇门秘籍交予武当同门后销声匿迹；谷畸亭被术字门胡图围攻时凭空消失；风天养被王家擒获，交出拘灵遣将与八奇技情报，发誓不传完整版予风家。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1944",
+          "周圣：将风后奇门秘籍交予武当同门后销声匿迹。\n周蒙：作为周圣之弟与武当同门，甲申之乱后成为武当当家人、旧事知情人。\n谷畸亭：被术字门胡图围攻时凭空消失，此后下落不明。\n胡图：率亲信围攻谷畸亭，目睹其凭空消失后逐渐神志失常。\n风天养：被王家擒获，交出拘灵遣将与八奇技情报，发誓不传完整版予风家。\n王蔼：由王家作保擒获风天养，换取完整版拘灵遣将传承。"
+        ],
+        [
+          "E22",
+          "1944年",
+          "甲申之乱·通天箓托付",
+          "多地",
+          "郑子布、陆瑾",
+          "散人、陆家",
+          "悟出通天箓的郑子布被抓捕折磨，临死前逃出并将通天箓托付给挚友陆瑾。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1944",
+          "郑子布：悟出通天箓后被抓捕折磨，临死前逃出并将通天箓托付给挚友陆瑾。\n陆瑾：受挚友郑子布临终托付，得承通天箓。"
+        ],
+        [
+          "E23",
+          "1945年",
+          "甲申之乱·明魂术源头",
+          "吕家村",
+          "端木瑛、吕慈",
+          "吕家村",
+          "悟出双全手的端木瑛返家探望亲人时被吕慈三兄弟捕获，被迫留在吕家村；吕慈以血脉与修身炉之名将双全手化为吕家「明魂术」，成为吕家世代秘辛。",
+          "一·甲申前史",
+          "核心",
+          "待梳理",
+          "1945",
+          "端木瑛：返家探望亲人时被吕慈三兄弟捕获，被迫留在吕家村，其血脉与双全手成为明魂术源头。\n吕慈：与两位兄长捕获端木瑛，以血脉与修身炉之名将双全手化为吕家「明魂术」。"
+        ],
+        [
+          "E24",
+          "1945年",
+          "甲申之乱·田晋中被废",
+          "龙虎山外",
+          "张之维、田晋中、张怀义",
+          "天师府",
+          "张之维与田晋中下山寻找张怀义，田晋中为保守师弟下落被废去四肢；张怀义继续流亡，化名张锡林。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1945",
+          "张之维：与田晋中下山寻找张怀义，未能寻回师弟。\n田晋中：为保守师弟张怀义下落被废去四肢，数十年守口如瓶。\n张怀义：继续流亡，化名张锡林。"
+        ],
+        [
+          "E25",
+          "1949年",
+          "前史·冯宝宝离村",
+          "四川山村",
+          "冯宝宝、徐翔",
+          "哪都通（未成立）",
+          "徐翔父亲被山贼杀害，冯宝宝反杀山贼后被徐母赶出村子，遗弃在大山中；此前她在村中平静生活约五年。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1949",
+          "冯宝宝：反杀杀害徐翔父亲的山贼，随后被徐母赶出村子、遗弃山林，此后长期流浪寻找家人。\n徐翔：父亲被山贼杀害；冯宝宝因显露身手被母亲赶出村子，此后仍惦念她。"
+        ],
+        [
+          "E26",
+          "1950年",
+          "前史·继任天师",
+          "龙虎山",
+          "张之维、张静清",
+          "天师府",
+          "老天师张静清坐化，张之维继任第六十五代天师，道号「天通道人」，位列十佬。",
+          "一·甲申前史",
+          "一般",
+          "待梳理",
+          "1950",
+          "张之维：继任龙虎山天师府第六十五代天师，道号「天通道人」，位列十佬。\n张静清：坐化，传位张之维。"
+        ],
+        [
+          "E36",
+          "1960年",
+          "前史·出生",
+          "欧洲",
+          "巴伦",
+          "散人",
+          "巴伦·格里尔斯出生。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1960",
+          "巴伦：出生于1960年，本名巴伦·格里尔斯。"
+        ],
+        [
+          "E37",
+          "1980年",
+          "前史·出生",
+          "哪都通",
+          "徐三",
+          "哪都通",
+          "徐三出生，后与弟徐四同任哪都通华北分部干部。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1980",
+          "徐三：出生于1980年，后与弟徐四同任哪都通华北分部干部，擅念动力、行事古板。"
+        ],
+        [
+          "E38",
+          "1983年",
+          "前史·出生",
+          "哪都通",
+          "徐四",
+          "哪都通",
+          "徐四出生，后直接负责张楚岚与冯宝宝。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1983",
+          "徐四：出生于1983年，后直接负责张楚岚与冯宝宝，并教冯宝宝「阿威十八式」。"
+        ],
+        [
+          "E39",
+          "1989年",
+          "前史·出生",
+          "北京",
+          "王也",
+          "武当",
+          "王也出生，后为中海集团三少爷、武当云龙弟子。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1989",
+          "王也：出生于1989年，后为中海集团三少爷。"
+        ],
+        [
+          "E40",
+          "1990年",
+          "前史·出生与相遇",
+          "多地",
+          "张灵玉、诸葛青、苏赫巴兽",
+          "天师府、武侯派、散人",
+          "张灵玉出生；诸葛青出生；哈日查盖之父苏赫巴兽遇到哈日查盖的母亲。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1990",
+          "张灵玉：出生于1990年。\n诸葛青：出生于1990年。\n苏赫巴兽：1990年遇到哈日查盖的母亲，后育有哈日查盖。"
+        ],
+        [
+          "E27",
+          "1993年",
+          "前史·哪都通成立",
+          "哪都通",
+          "赵方旭、徐翔、冯宝宝",
+          "哪都通",
+          "赵方旭筹备组建哪都通并邀徐翔加入；徐翔救出被人贩子拐卖的冯宝宝，冯宝宝成为首位「临时工」，临时工制度由此开始。",
+          "二·哪都通与重逢",
+          "核心",
+          "待梳理",
+          "1993",
+          "赵方旭：筹备组建哪都通并邀徐翔加入，推动临时工制度。\n徐翔：应赵方旭之邀加入哪都通，救出被人贩子拐卖的冯宝宝。\n冯宝宝：被徐翔救回，成为哪都通首位「临时工」，临时工制度由此开始。"
+        ],
+        [
+          "E28",
+          "1995年",
+          "前史·六库仙贼",
+          "干城章嘉峰",
+          "巴伦、阮丰",
+          "散人、纳森岛",
+          "巴伦在干城章嘉峰救援行动中失联，偶遇三十六贼之一的阮丰，因坚持不吃人而被传授六库仙贼。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1995",
+          "巴伦：在干城章嘉峰救援行动中失联，偶遇阮丰，因坚持不吃人获传六库仙贼。\n阮丰：在干城章嘉峰偶遇巴伦，因巴伦坚持不吃人而将六库仙贼传予他。"
+        ],
+        [
+          "E41",
+          "1996年",
+          "前史·出生",
+          "张家",
+          "张楚岚",
+          "天师府／张家",
+          "张楚岚出生，张怀义之孙、张予德之子。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1996",
+          "张楚岚：出生于1996年，张怀义之孙、张予德之子。"
+        ],
+        [
+          "E42",
+          "1997年",
+          "前史·出生",
+          "吕家村",
+          "吕良",
+          "吕家村",
+          "吕良出生，吕慈曾孙，后继承明魂术并觉醒双全手。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1997",
+          "吕良：出生于1997年，吕慈曾孙。"
+        ],
+        [
+          "E43",
+          "1998年",
+          "前史·出生",
+          "陆家",
+          "陆玲珑",
+          "陆家",
+          "陆玲珑出生，陆瑾孙女。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "1998",
+          "陆玲珑：出生于1998年，陆瑾孙女。"
+        ],
+        [
+          "E44",
+          "1999年",
+          "前史·幼年变故",
+          "陆家",
+          "陆玲珑",
+          "陆家",
+          "婴儿时期的陆玲珑亲眼目睹母亲遇害，从而产生自毁倾向。",
+          "二·哪都通与重逢",
+          "重要",
+          "待梳理",
+          "1999",
+          "陆玲珑：婴儿时期亲眼目睹母亲遇害，由此产生自毁倾向。"
+        ],
+        [
+          "E29",
+          "2003年",
+          "前史·张怀义之死",
+          "唐门一带",
+          "张怀义、杨烈、冯宝宝、张予德、张楚岚",
+          "天师府、唐门、张家",
+          "张怀义现身唐门，与各派「甲申之乱」遗老厮杀山中，最终与唐门门长杨烈同归于尽；临终托孤冯宝宝，嘱将炁体源流线索交给张楚岚。不久后张予德失踪，张楚岚被送入福利院。",
+          "二·哪都通与重逢",
+          "核心",
+          "待梳理",
+          "2003",
+          "张怀义：与各派甲申遗老厮杀，最终与唐门门长杨烈同归于尽；临终托孤冯宝宝，嘱将炁体源流线索交给张楚岚。\n杨烈：作为唐门门长与张怀义交手，最终同归于尽。\n冯宝宝：在场受托，从此暗中守护张楚岚。\n张予德：张怀义死后不久离家失踪。\n张楚岚：父亲张予德失踪后被送入福利院。"
+        ],
+        [
+          "E45",
+          "2006年",
+          "前史·求学",
+          "清华大学",
+          "王也",
+          "武当",
+          "王也考上清华大学。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "2006",
+          "王也：考上清华大学。"
+        ],
+        [
+          "E46",
+          "2009年",
+          "前史·拜入武当",
+          "武当",
+          "王也、云龙",
+          "武当",
+          "王也正式拜入武当门下，师从云龙道长。",
+          "二·哪都通与重逢",
+          "重要",
+          "待梳理",
+          "2009",
+          "王也：正式拜入武当门下，师从云龙道长。\n云龙：收王也入武当门下，成为其师父。"
+        ],
+        [
+          "E30",
+          "2010年",
+          "前史·药仙会",
+          "药仙会",
+          "陈朵、廖忠、老孟、赵方旭",
+          "哪都通",
+          "药仙会死灰复燃，随即被公司（哪都通）消灭，「蛊身圣童」陈朵被救出，交给廖忠负责。",
+          "二·哪都通与重逢",
+          "重要",
+          "待梳理",
+          "2010",
+          "陈朵：作为药仙会唯一幸存的「蛊身圣童」被公司救出，交给廖忠负责。\n廖忠：参与清剿药仙会，负责照料被救出的陈朵。\n老孟：与廖忠一同清剿药仙会，救出陈朵。\n赵方旭：主导哪都通消灭药仙会的行动。"
+        ],
+        [
+          "E47",
+          "2011年",
+          "前史·曜星社成立",
+          "曜星社",
+          "曲彤、端木瑛",
+          "曜星社",
+          "曜星社成立，社长曲彤疑似与三十六贼端木瑛有关。",
+          "二·哪都通与重逢",
+          "重要",
+          "待梳理",
+          "2011",
+          "曲彤：成立曜星社并任社长，疑似与端木瑛有关。\n端木瑛：被指与曜星社社长曲彤疑似有关（编年史标注为疑似）。"
+        ],
+        [
+          "E48",
+          "2012年",
+          "前史·临时工申请",
+          "哪都通",
+          "廖忠、陈朵",
+          "哪都通",
+          "廖忠申请让陈朵成为下一任临时工。",
+          "二·哪都通与重逢",
+          "一般",
+          "待梳理",
+          "2012",
+          "廖忠：申请让陈朵成为下一任哪都通临时工。\n陈朵：被廖忠申请接任下一任临时工。"
+        ],
+        [
+          "E31",
+          "2013年",
+          "前史·潜入龙虎山",
+          "龙虎山",
+          "龚庆、田晋中、毕渊",
+          "全性、天师府",
+          "全性代掌门龚庆潜入龙虎山，成为田晋中身边的小羽子「阿庆」，逐步取得信任以套取甲申之乱秘辛。",
+          "二·哪都通与重逢",
+          "重要",
+          "待梳理",
+          "2013",
+          "龚庆：以全性代掌门身份潜入龙虎山，化身田晋中身边的「小羽子」逐步取得信任，套取甲申之乱秘辛。\n田晋中：信任身边的「阿庆」，数十年守口如瓶的秘密面临被套取。\n毕渊：龚庆之师、鬼门针传人，与龚庆潜入龙虎山所用手段一脉相关。"
+        ],
+        [
+          "E32",
+          "2014年",
+          "前史·吕家生变",
+          "吕家村",
+          "吕欢、吕良、吕恭、吕慈",
+          "吕家村、全性",
+          "吕家明魂术最强使用者吕欢觉醒双全手后惨死，吕良被认定凶手，遭追杀后逃离吕家并加入全性；吕恭由此怨恨吕良。",
+          "二·哪都通与重逢",
+          "核心",
+          "待梳理",
+          "2014",
+          "吕欢：觉醒双全手后惨死，成为吕家生变与吕良出走的导火索。\n吕良：被认定为杀害吕欢的凶手，遭追杀后逃离吕家并加入全性。\n吕恭：因吕欢之死怨恨吕良。\n吕慈：主持吕家对吕良的清算，逼其出走。"
+        ],
+        [
+          "E02",
+          "2015年6月",
+          "序章·缘起",
+          "大学城、张氏祖坟",
+          "张楚岚、冯宝宝、徐三、徐四、柳妍妍",
+          "哪都通、全性",
+          "全性盗挖张锡林（张怀义）遗体，各路异人找上张楚岚；冯宝宝现身保护并将他带走，正式揭开异人世界与炁体源流之谜。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：祖父张锡林（张怀义）遗体被全性盗挖，各路异人找上门，被冯宝宝带走，正式踏入异人世界。\n冯宝宝：现身保护张楚岚并将他带走，揭开炁体源流之谜。\n徐三：哪都通华北分部人员，介入张楚岚与全性的风波。\n徐四：哪都通华北分部人员，介入并着手招揽张楚岚。\n柳妍妍：全性新人，受吕良指使盗挖张怀义遗体并找上张楚岚。"
+        ],
+        [
+          "E03",
+          "2015年6月",
+          "哪都通篇",
+          "哪都通华北分部",
+          "张楚岚、冯宝宝、徐三、徐四、赵方旭",
+          "哪都通",
+          "徐三徐四招揽张楚岚成为哪都通员工／临时工助理，与冯宝宝搭档执行任务；张楚岚开始接触异人界规则并暗中追查祖父与冯宝宝的来历。",
+          "三·主线2015",
+          "重要",
+          "待梳理",
+          "2015",
+          "张楚岚：被徐三徐四招揽成为哪都通员工／临时工助理，与冯宝宝搭档并暗中追查祖父与冯宝宝来历。\n冯宝宝：与张楚岚搭档执行哪都通任务。\n徐三：招揽张楚岚进入哪都通华北分部。\n徐四：直接负责张楚岚与冯宝宝的任务安排，并教冯宝宝「阿威十八式」。\n赵方旭：作为哪都通董事长，统筹临时工体系与张楚岚一事的走向。"
+        ],
+        [
+          "E04",
+          "2015年7月",
+          "罗天大醮篇",
+          "龙虎山·天师府",
+          "张楚岚、张灵玉、王也、诸葛青、陆玲珑、张之维、陆瑾、风正豪、风星潼、风莎燕、王蔼",
+          "天师府、武当、武侯派、陆家、天下会、王家",
+          "天师府举办罗天大醮角逐天师之位与通天箓传承，各派新秀登场；张楚岚与张灵玉交手显露炁体源流端倪，王也以风后奇门击败诸葛青，最终张楚岚放弃继承天师之位。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：参赛角逐天师之位，与张灵玉交手显露炁体源流端倪，最终放弃继承天师之位。\n张灵玉：代表天师府出战罗天大醮，与张楚岚交手。\n王也：以风后奇门击败诸葛青，声名大噪。\n诸葛青：在罗天大醮上交手败于王也的风后奇门。\n陆玲珑：随陆家赴龙虎山，在罗天大醮登场。\n张之维：主持罗天大醮，角逐天师之位与通天箓传承。\n陆瑾：携陆家后辈出席罗天大醮，并牵涉通天箓传承事宜。\n风正豪：率天下会赴会，看好张楚岚。\n风星潼：代表天下会参赛，展示拘灵遣将。\n风莎燕：随天下会出席罗天大醮。\n王蔼：王家十佬出席罗天大醮，关注通天箓与八奇技线索。"
+        ],
+        [
+          "E05",
+          "2015年7月",
+          "全性攻山与老天师下山",
+          "龙虎山、锡林郭勒",
+          "张之维、田晋中、龚庆、夏柳青、吕良、张楚岚、冯宝宝、夏禾、丁嶋安",
+          "天师府、全性",
+          "全性攻山，龚庆杀害田晋中并道出甲申旧事；暴怒的张之维孤身下山扫平全性精锐，龚庆伏诛，全性损失惨重。",
+          "三·主线2015",
+          "重要",
+          "待梳理",
+          "2015",
+          "张之维：因田晋中被杀暴怒，孤身下山扫平全性精锐，龚庆伏诛，全性损失惨重。\n田晋中：被潜入龙虎山的龚庆杀害，其记忆带出甲申旧事一角。\n龚庆：攻山并杀害田晋中、道出甲申旧事，后死于张之维之手。\n夏柳青：参与全性攻山，事后隐匿保身。\n吕良：参与全性攻山，后将田晋中与张怀义的记忆交给张楚岚。\n张楚岚：卷入全性攻山，随后获得田晋中记忆相关线索。\n冯宝宝：随张楚岚卷入全性攻山事件。\n夏禾：作为全性四张狂之一参与攻山行动。\n丁嶋安：参与全性攻山，与老天师交手受挫但未死。"
+        ],
+        [
+          "E06",
+          "2015年7—8月",
+          "北京篇·风后奇门",
+          "北京",
+          "王也、诸葛青、张楚岚、陈金魁、王蔼、王并、周蒙、云龙",
+          "武当、武侯派、王家、术字门",
+          "王也因风后奇门与甲申旧事被王家、术字门等势力盯上；诸葛青与王也交手后和解，陈金魁痴迷风后拜师未果，张楚岚借机追问八奇技详情。",
+          "三·主线2015",
+          "重要",
+          "待梳理",
+          "2015",
+          "王也：因风后奇门与甲申旧事被王家、术字门等势力盯上，与诸葛青交手后和解。\n诸葛青：与王也交手后和解，坦承心结。\n张楚岚：借机向王也等人追问八奇技详情。\n陈金魁：痴迷风后奇门，屡次向王也拜师未果。\n王蔼：与陈金魁等向王也施压，追问风后奇门与甲申旧事。\n王并：随王家介入对王也的施压，后与风星潼交手占优。\n周蒙：作为武当当家人关注王也与风后奇门引发的风波。\n云龙：王也之师，在武当一脉中照看王也。"
+        ],
+        [
+          "E07",
+          "2015年8月",
+          "碧游村·陈朵篇",
+          "碧游村",
+          "张楚岚、冯宝宝、王也、诸葛青、马仙洪、陈朵、廖忠、老孟、肖自在、张予德、王震球、张灵玉、曲彤",
+          "哪都通、碧游村、曜星社",
+          "因陈朵叛逃与修身炉触及人口红线，哪都通六大区临时工集结清剿碧游村；张楚岚毁掉修身炉，陈朵在众人陪伴下获得最后的选择后毒发身亡，马仙洪被曲彤劫走。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：随队清剿碧游村，毁掉修身炉，见证陈朵最后的选择。\n冯宝宝：参与碧游村清剿行动。\n王也：参与碧游村一役，协助应对修身炉与马仙洪。\n诸葛青：在碧游村一役中悟出三昧真火。\n马仙洪：以修身炉与「如花」收容异人，触及人口红线遭清剿，战后被曲彤劫走。\n陈朵：出走碧游村，最终在众人陪伴下获得最后的选择后毒发身亡。\n廖忠：不忍亲手处决叛逃的陈朵，最终中蛊身亡。\n老孟：参与清剿，理解陈朵的选择并陪她走完最后一程。\n肖自在：作为哪都通华东临时工参与清剿碧游村。\n张予德：作为哪都通临时工参与碧游村行动。\n王震球：作为哪都通临时工参与碧游村行动。\n张灵玉：随哪都通华北方面参与碧游村一役。\n曲彤：幕后推动修身炉一事，战后劫走马仙洪。"
+        ],
+        [
+          "E09",
+          "2015年10—11月",
+          "唐门篇",
+          "唐门",
+          "张楚岚、冯宝宝、许新、杨烈、张怀义、董昌",
+          "唐门、哪都通",
+          "许新继任唐门门长，揭示三十六贼结义、绵山之战与张怀义死于丹噬的旧事，张楚岚进一步逼近甲申真相。",
+          "三·主线2015",
+          "一般",
+          "待梳理",
+          "2015",
+          "张楚岚：赴唐门听许新揭示甲申旧事，进一步逼近真相。\n冯宝宝：随张楚岚赴唐门，参与旧案查证。\n许新：继任唐门门长，揭示三十六贼结义、绵山之战与张怀义死于丹噬的旧事。\n杨烈：以唐门门人身份见证并讲述绵山旧事。\n张怀义：回忆中压制不住唐门「丹噬」，请冯宝宝了结自己并托孤。\n董昌：回忆中与许新、绵山之战及三十六贼旧案相连。"
+        ],
+        [
+          "E10",
+          "2015年9—12月",
+          "秦岭山谷与纳森岛篇",
+          "秦岭山谷、纳森岛",
+          "张楚岚、冯宝宝、吕良、王也、梅金凤、夏柳青、曲彤、巴伦、阮丰",
+          "全性、曜星社、纳森岛、散人",
+          "一行人寻访无根生的宝藏，暗线中曜星社浮出水面并操盘秦岭寻宝；随后纳森岛篇开启，外国异人势力正式登场，巴伦与阮丰及六库仙贼旧事被牵出。",
+          "三·主线2015",
+          "重要",
+          "待梳理",
+          "2015",
+          "张楚岚：一行人赴秦岭山谷寻访无根生的宝藏，随后随队前往纳森岛，接触外国异人势力。\n冯宝宝：参与秦岭寻宝，逼近自身身世线索；后参与纳森岛篇行动。\n吕良：随行参与秦岭山谷事件。\n王也：参与秦岭一行，协助探查无根生旧事。\n梅金凤：引领张楚岚与冯宝宝前往秦岭无根生藏宝地。\n夏柳青：随梅金凤及吕良一方参与秦岭事件。\n曲彤：曜星社暗线浮出水面，操盘秦岭寻宝。\n巴伦：在纳森岛篇中被牵出与阮丰及六库仙贼的旧事。\n阮丰：在纳森岛篇中被牵出甲申旧事与六库仙贼。"
+        ],
+        [
+          "E08",
+          "2016年1月",
+          "吕家村篇",
+          "吕家村",
+          "吕良、吕恭、吕慈、吕欢、张楚岚、冯宝宝、王并、曲彤",
+          "吕家村、全性、哪都通",
+          "吕良对吕家动手，揭开端木瑛与明魂术的来历，与张楚岚合作并为冯宝宝修补残缺记忆，吕慈一脉的记忆终被抹去；公司对八奇技小分队成立，张楚岚担任队长。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "吕良：以双全手对吕家动手，揭开明魂术来历；与张楚岚合作，并为冯宝宝修补残缺记忆。\n吕恭：因吕欢之死率吕家高手针对吕良，与其彻底反目。\n吕慈：吕家一脉的记忆终被抹去，家族秘辛被揭开。\n吕欢：回忆中觉醒双全手后惨死，是吕家生变的源头。\n张楚岚：与吕良合作逼近冯宝宝身世与甲申真相；受命担任公司对八奇技小分队队长。\n冯宝宝：由吕良修补残缺记忆，身世线索进一步显现。\n王并：在吕家村篇中与吕良发生冲突。\n曲彤：幕后牵动双全手与吕家动荡。"
+        ],
+        [
+          "E50",
+          "1943年",
+          "三一门往事·左若童与无根生",
+          "三一门",
+          "无根生、李慕玄、左若童、陆瑾、似冲、澄真",
+          "三一门、全性",
+          "无根生为助李慕玄「寻道」易容混入三一门，左若童识破仍授以门规并强行求战；无根生以神明灵破逆生三重，左若童借势窥见第三重却知无法羽化，道心崩塌，留下「不必报仇、不能报仇、无仇可报」遗训后坐化。",
+          "一·甲申前史",
+          "核心",
+          "待梳理",
+          "1943",
+          "无根生：为帮李慕玄寻道易容入门，本欲避战，终以神明灵将逆生三重还原为初始之炁。\n李慕玄：随无根生伪装成三一门弟子，左若童早已识破却未拆穿，仍授门规。\n左若童：识破二人身份仍强行求战，以神明灵突破逆生三重后发现无法羽化，道心崩塌，留下「不必报仇、不能报仇、无仇可报」遗训后坐化。\n陆瑾：以入门弟子身份旁观师父与无根生之战，日后执念「杀无根生」由此而起。\n似冲：左若童师弟，劝阻师父公开逆生三重真相，未果。\n澄真：三一门弟子，追随似冲，不遵左若童遗训，主张向无根生讨还血债。"
+        ],
+        [
+          "E51",
+          "1943年",
+          "三一门往事·血仇与劝诫",
+          "三一门、龙虎山、江湖小栈",
+          "陆瑾、似冲、澄真、无根生、郑子布、张静清、张之维、苑金贵、苑陶、刘渭",
+          "三一门、全性、上清、天师府",
+          "似冲、澄真不遵左若童遗训逼问无根生并惨死，三一门与全性展开血战；陆瑾杀苑金贵，与苑陶结下杀父之仇；郑子布劝陆瑾「只杀无根生」以保门派，张静清出面调停，无根生允诺不再上龙虎山；刘渭受陆瑾之托追查无根生未果，三一门门人死绝。",
+          "一·甲申前史",
+          "重要",
+          "待梳理",
+          "1943",
+          "陆瑾：率三一门残部向全性复仇，杀苑金贵，听郑子布劝诫却已停不下来，最终独存。\n似冲：不遵遗训逼问无根生，死于冲突，成为三一门与全性血战导火索。\n澄真：与似冲一同逼问无根生并遇害，激起门内复仇。\n无根生：被三一门追杀，于龙虎山与张静清达成不再上山的约定。\n郑子布：以上清挚友身份劝陆瑾「只杀无根生，别再招惹其他全性」，力主保全三一门。\n张静清：念及与左若童旧谊出面调停，因三一门不肯说明原委而难以主持公道。\n张之维：随天师府参与龙虎山对峙，为双方作保。\n苑金贵：因与李慕玄交好被三一门逼问，拒不供出下落，被陆瑾所杀。\n苑陶：目睹父亲苑金贵被陆瑾所杀，日后加入全性，与陆瑾结下死仇。\n刘渭：受陆瑾之托追查无根生下落，奔波无果，后为江湖小栈掌柜。"
+        ],
+        [
+          "E52",
+          "2015年9月",
+          "二十四节谷·何为人",
+          "秦岭二十四节通天谷",
+          "张楚岚、冯宝宝、王震球、夏柳青、梅金凤、巴伦、陆瑾、曲彤",
+          "哪都通、全性、曜星社、陆家",
+          "张楚岚从陆瑾处取得三十六贼名单，与冯宝宝、王震球、夏柳青、梅金凤、巴伦深入秦岭二十四节通天谷；冯宝宝以一手指天、一手指地回应「何为人」，给出「顶天立地」之解；曲彤抢先搬空无根生藏品，只留下与冯宝宝相似的幼年照片。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：取得三十六贼名单后组队入谷，抢先抵达藏宝处，拍下与冯宝宝相似的照片后以雷法毁去。\n冯宝宝：以「一手指天、一手指地」的姿态解开「何为人」 core 谜题，身世与无根生的关联进一步坐实。\n王震球：随队入谷，好奇重、多方试探，暗中留意冯宝宝异常。\n夏柳青：随梅金凤同行，参与秦岭山谷探查。\n梅金凤：引领众人进入二十四节气谷，认出谷中猴子与无根生旧事，察觉冯宝宝酷似无根生。\n巴伦：以六库仙贼随队同行，协助应对谷中异人与外国势力。\n陆瑾：此前将三十六贼名单交予张楚岚，并暗中命陆琳、陆玲珑跟踪其调查。\n曲彤：抢先搬空谷中无根生藏品，故意留下幼年照片引蛇出洞，曜星社暗线浮出水面。"
+        ],
+        [
+          "E53",
+          "2015年10月",
+          "暗堡策反与神明灵",
+          "废弃暗堡、哪都通",
+          "张楚岚、冯宝宝、张灵玉、马仙洪、曲彤、柴言、萧霄、姜流、陆玲珑、陆琳、赵方旭",
+          "哪都通、曜星社、碧游村、陆家",
+          "张楚岚聘张灵玉加入哪都通，联合赵方旭与临时工设局引出被双全手改容的马仙洪并施以策反；曲彤派柴言、萧霄、姜流截杀，张楚岚体内神明灵觉醒瓦解二人异能，柴言杀萧霄后自尽，马仙洪留下联络法器后随曲彤隐入暗处。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：策划暗堡设局策反马仙洪，遭截杀时体内神明灵觉醒，瓦解柴言与萧霄的异能。\n冯宝宝：以望炁认出被双全手改容的马仙洪，参与暗堡守候与截杀应战。\n张灵玉：被张楚岚聘入哪都通，参与暗堡行动并劝柴言、萧霄束手就擒。\n马仙洪：被曲彤以双全手改易容貌声音，现身暗堡与张楚岚长谈，留下可随时联络的法器。\n曲彤：幕后操控马仙洪，并派柴言等三名受控上根器截杀张楚岚。\n柴言：受双全手控制奉命击杀张楚岚，异能被神明灵瓦解后杀死萧霄并自尽。\n萧霄：受双全手控制参与截杀，以擤气轰出张楚岚灵魂，终被柴言所杀。\n姜流：受双全手控制欲自爆杀张楚岚，异能被张楚岚体内另一意识破坏，后被柴言撕碎。\n陆玲珑：与陆琳暗中跟踪张楚岚，加入暗堡混战援手。\n陆琳：与陆玲珑暗中随行，参与抵御曲彤派来的截杀者。\n赵方旭：与张楚岚联合演戏布局暗堡，并决定针对八奇技相关人士成立小分队。"
+        ],
+        [
+          "E54",
+          "2015年11月",
+          "纳森岛·贝希摩斯与神树",
+          "纳森岛",
+          "张楚岚、冯宝宝、陆玲珑、陆琳、张灵玉、诸葛青、巴伦、张予德、阮丰、李慕玄、高二壮、纳森王、以利亚、倒吊、罗恩、曲彤、王国平、丁嶋安",
+          "纳森岛、贝希摩斯、哪都通、全性、曜星社、乐园",
+          "张楚岚一行登岛寻访阮丰与李慕玄，卷入纳森王与九卫、贝希摩斯、倒吊的乐园、集市等多方博弈；高二壮阳神远程击碎贝希摩斯「猎手」；讨债人炸毁神树，阮丰被曲彤的人带走并改造为眷属，李慕玄随众人离岛并开口讲述三一门往事。",
+          "三·主线2015",
+          "核心",
+          "待梳理",
+          "2015",
+          "张楚岚：率队登岛寻访三十六贼阮丰与李慕玄，周旋于纳森王、贝希摩斯与公司观察团之间。\n冯宝宝：随队登岛，参与纳森岛多方冲突与撤离。\n陆玲珑：在岛上染「恶病」化为血魔形态，后由王震球治愈，个性与韧劲凸显。\n陆琳：随陆家兄妹登岛，协助张楚岚一行应对岛上势力。\n张灵玉：参与登岛行动，与那如虎、丁嶋安等一同应对贝希摩斯与乐园。\n诸葛青：随公司观察团赴岛接应国人，与王也等保持联络。\n巴伦：在岛上与阮丰以六库仙贼对峙，并回忆当年干城章嘉峰相遇旧事。\n张予德：以「黑管」身份随队登岛，隐藏真实身份参与纳森岛战局。\n阮丰：隐居纳森岛，与王国平相交并传其六库仙贼；后被曲彤的人带走，接受蓝手改造成为眷属。\n李慕玄：隐居纳森岛多年，为纳森王外公；随张楚岚一行离岛，开口讲述三一门覆灭往事。\n高二壮：以阳神形态远程参战，以一人之力击碎贝希摩斯数百「猎手」，成为撤离关键。\n纳森王：统领纳森九卫与神民，借各方势力博弈削弱贝希摩斯；神树被炸后文明覆灭。\n以利亚：纳森九卫之一，曾赴二十四节谷打探情报，岛上负责与各方交涉。\n倒吊：乐园首领，SP1幸存者，击败英雄肖恩，与纳森王、贝希摩斯多方周旋。\n罗恩：贝希摩斯纳森岛行动主导者，强权施压后被鬣狗挟持反水。\n曲彤：借王国平与岛上暗线盯上阮丰，事后将阮丰带走改造，并持续追查冯宝宝身世。\n王国平：受曲彤指派接近阮丰，习得六库仙贼，后在魔迂宫与巴伦对决。\n丁嶋安：作为雇佣兵登岛，最先杀进集市，与倒吊等交手。"
+        ],
+        [
+          "E55",
+          "2016年2月",
+          "双全手往事·吕家清算",
+          "东北透天窟、吕家村",
+          "吕良、吕慈、吕恭、吕欢、端木瑛、张楚岚、高廉、涂君房、赵方旭、陆瑾",
+          "吕家村、哪都通、全性、陆家",
+          "吕良约吕慈于东北透天窟相见，令其向端木瑛磕头并以红手治好吕慈双臂，揭开端木瑛将双全手改为先天并混入自身记忆的真相；吕欢因觉醒红手、修改吕慈记忆失败而自杀；吕良清除全族明魂术、火化端木瑛遗体，自请火化，公司改为植入定位器监控，吕慈脱下大褂接受公司庇护。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "吕良：约吕慈单独相见，令其向端木瑛磕头，展示红手治好吕慈双臂；完整继承双全手与端木瑛记忆后，清除全族明魂术、火化端木瑛遗体，自请火化未果，被公司植入定位器监控。\n吕慈：为保族人向吕良下跪，得知端木瑛在血脉中埋入记忆的真相，向端木瑛认错，脱下大褂改穿现代服饰并专职看管吕良。\n吕恭：吕良之兄，在吕家清算中目睹弟弟背下一切，立场随之变化。\n吕欢：吕家第一个觉醒完整双全手（红手）者，读到端木瑛记忆后试图消除吕慈对双全手的贪念，失败后自杀，背负「杀妹」冤名。\n端木瑛：回忆中1944年为吕慈兄弟所擒，将双全手由后天改为先天并删去自身心法记忆，又在血脉中混入自己的记忆作为后手，最终拒绝自救而亡。\n张楚岚：关注吕家变局与双全手真相，并由此逼近冯宝宝身世线索。\n高廉：公司东北大区负责人，带人震慑全性，护吕家脱身。\n涂君房：长期跟随吕良观察其三尸变化，见证吕良斩嗔念。\n赵方旭：与吕良谈判，决定不处决吕良、改为监控，并对吕家实施保护与关注。\n陆瑾：旁听赵方旭说明八奇技相关安排，与吕慈敌意互怼又相互护送。"
+        ],
+        [
+          "E56",
+          "2016年3月",
+          "二壮之死与曲彤坦白",
+          "哪都通总部、公司暗堡",
+          "曲彤、赵方旭、张楚岚、王也、张灵玉、高二壮、高廉、刘师兄、王震球、陆玲珑、毕游龙、刘梅、端木瑛",
+          "曜星社、哪都通、武当、天师府、吕家村",
+          "曲彤借双全手控制高廉亲信小胡炸毁二壮生命舱，二壮肉身尽毁、灵魂由刘师兄救住；曲彤主动到公司与赵方旭谈判，自曝真名为赵童童（刘梅之女），手握双全手、神机百炼、六库仙贼、拘灵遣将四门八奇技，提出「八奇技对八奇技」并以冯宝宝身世胁迫张楚岚；张楚岚以个人名义点将应战。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "曲彤：派受控者炸毁二壮生命舱，主动赴公司谈判自曝真名赵童童，坦言为刘梅所培养的执行者，手握四门八奇技，提出八奇技对决并埋下限时炸弹。\n赵方旭：主持公司会议分析敌情，识破曲彤「傀儡却甘愿」的本质，批准张楚岚以个人名义摇人应战。\n张楚岚：复盘曲彤行动逻辑，答应以个人名义应战，并逐一联络王也、张灵玉、陆家与临时工等帮手。\n王也：参与公司商议，随后表态参战，称不能让曲彤一伙渗透到身边。\n张灵玉：率先表态参战，无法容忍曲彤的所作所为。\n高二壮：生命舱被曲彤控制的小胡引爆炸毁，肉身尽毁，仅余阳神游荡。\n高廉：痛失女儿二壮，追查亲信小胡异常，公司东北大区由此全面绷紧。\n刘师兄：在二壮肉身被毁之际出手救住其阳神，使灵魂不散；后在点将名单中受赵总之命协助。\n王震球：此前处理名录事件时吸收陆玲珑身上恶病，为其彻底治愈；收到张楚岚邀约但因故未能赶赴魔迂宫。\n陆玲珑：纳森岛所染恶病由王震球治愈，向张楚岚表明心意并支持陆瑾参战。\n毕游龙：公司董事，因卧底身份对公司的信任动摇，被曲彤重塑信任后依附于她。\n刘梅：端木瑛托付「续行其志」之人，生下赵童童并培养其完成使命。\n端木瑛：心灰意冷后不再离开吕家，将甲申旧局托付刘梅，成为曲彤行动的源头。"
+        ],
+        [
+          "E57",
+          "2016年3月",
+          "魔迂宫·匹配与心魔",
+          "魔迂宫",
+          "曲彤、王也、陆瑾、吕慈、肖自在、诸葛青、张灵玉、陆琳、陆玲珑、巴伦、那如虎、丁嶋安、风莎燕、贾正亮、仇让、袁师笑、王国平、单固贤、余小赢、魏亮、袁娜、王义为、于灿、洪占一、罗可期",
+          "曜星社、哪都通、武当、陆家、吕家村、全性、天下会、武侯派",
+          "曲彤以神机百炼炼成整座魔迂宫，按「匹配」机制将赴约者分割至各房间对上十六名眷属；陆瑾、吕慈、肖自在、诸葛青被列为「心魔四人组」施以他化自在天魔咒，诸葛青以内景分身化解「嫉妒」；王也以「王三态」绕过匹配直取曲彤，曲彤以龟蝇体破乱金柝、以擤气与红蓝手封其行气，并揭示八奇技源自无根生收集的古代秘法。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "曲彤：启动魔迂宫匹配机制，安排十六名眷属分头迎战，揭示八奇技源自无根生收集的古代秘法，并亲自迎战王也。\n王也：以风后奇门「王三态」绕过匹配机制直奔曲彤，外展奇门失效后改内定中宫，以巽字法术周旋，终被擤气与红蓝手封住行气。\n陆瑾：心魔四人组之一，执念「悔恨」被魔咒引动，将诸葛青错认为无根生。\n吕慈：心魔四人组之一，执念「偏执」被魔咒引动，将诸葛青错认为端木瑛。\n肖自在：心魔四人组之一，执念「淫欲」被魔咒引动，与陆瑾、吕慈、诸葛青混战。\n诸葛青：心魔四人组之一，预先把「嫉妒」分身置于内景，成为唯一不受他化自在天魔咒者，以三昧真火应对。\n张灵玉：与陆琳、陆玲珑一组，对阵眷属魏亮操控的数十人偶。\n陆琳：与张灵玉、陆玲珑同组应战魔迂宫眷属。\n陆玲珑：与张灵玉、陆琳同组应战魔迂宫眷属。\n巴伦：与王国平以六库仙贼对决「换命式」打法。\n那如虎：对阵眷属陶山公，当场复刻其通臂金刚；并在外界协助硬打魔迂宫。\n丁嶋安：对阵双全手改造的药人，并参与魔迂宫外层战局。\n风莎燕：与贾正亮对阵余小赢，以「宇宙迷」空间转移破局。\n贾正亮：与风莎燕搭档，对阵神机百炼兼点穴的余小赢。\n仇让：携鎏金如意与袁师笑同组参战。\n袁师笑：与仇让同组进入魔迂宫，对阵袁娜。\n王国平：作为曲彤眷属，在魔迂宫与巴伦展开六库仙贼内战。\n单固贤：曲彤眷属，以拘灵遣将迎战单士童、凌霄炎，落败。\n余小赢：曲彤眷属，身兼神机百炼与点穴，与风莎燕、贾正亮交手。\n魏亮：曲彤眷属，以神机百炼操控数十人偶围攻张灵玉一行。\n袁娜：曲彤眷属，以纸扎与双全手手段对阵仇让、袁师笑。\n王义为：曲彤眷属，以擤气与「他化自在天魔咒」对战陆瑾、吕慈、肖自在、诸葛青。\n于灿：曲彤眷属，以剑气与黑管交手。\n洪占一：曲彤眷属，开局被陆瑾、吕慈、肖自在联手秒掉。\n罗可期：曲彤眷属，以拘灵遣将迎战黄宁儿。"
+        ],
+        [
+          "E58",
+          "2016年3月",
+          "黑管真身·父子重逢",
+          "魔迂宫",
+          "张予德、张楚岚、徐翔、任菲、毕游龙、冯宝宝、曲彤",
+          "哪都通、天师府、曜星社",
+          "黑管以炁体源流打穿魔迂宫，真身揭晓为张楚岚之父张予德；回忆张怀义死后张予德托徐翔安排，以假名「张继财」入职公司成为临时工、由任菲管辖；张予德施展晶体化金光咒与雷法，一击重创毕游龙，张楚岚阳雷借此进阶。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "张予德：真身即「黑管」，以炁体源流打穿魔迂宫与儿子相认；回忆当年受张怀义托付由徐翔安排、以假名张继财入职公司当临时工，施展晶体化金光咒与雷法一击重创毕游龙。\n张楚岚：与父亲相认，得知当年父亲为隐藏身份从未告别；阳雷在父子雷法印证下进阶。\n徐翔：张怀义死后受其托付照看张楚岚，被张予德堵在家门教训一顿，为其引荐临时工位置以遮掩身份。\n任菲：接收张予德成为自己麾下临时工，是公司内部极少数知晓或接触其真实身份的人。\n毕游龙：作为公司董事竟不知黑管真身，对质时被张予德一击重创。\n冯宝宝：受张怀义死前托付，早年乔装卖小吃暗中保护张楚岚，与张予德旧识。\n曲彤：识破黑管即张予德，安排毕游龙、徐若宇、刘海川三人拖住他。"
+        ],
+        [
+          "E59",
+          "2016年3月",
+          "魔迂宫·摊牌",
+          "魔迂宫最底层",
+          "曲彤、张楚岚、冯宝宝、王也、张予德、毕游龙、徐若宇、刘海川",
+          "曜星社、哪都通、天师府、武当",
+          "张予德雷法全开独战毕游龙、徐若宇、刘海川；曲彤将张楚岚与冯宝宝召至魔迂宫底层，以擤气轰出王也昏迷的魂魄并扣留肉身；曲彤坦言最初欲杀张楚岚、称徐爷是刻意留在冯宝宝身边，命冯宝宝自行入修身炉「恢复原本的样子」，并放出以冯宝宝为原型的第二件神机百炼造物，大战将起。",
+          "四·主线2016",
+          "核心",
+          "待梳理",
+          "2016",
+          "曲彤：以擤气轰出王也魂魄并扣留肉身，向张楚岚坦白曾想杀他、徐爷亦是其刻意安排，命冯宝宝自行入修身炉「恢复原本的样子」，并放出冯宝宝原型傀儡。\n张楚岚：赶赴魔迂宫底层直面曲彤，坚决阻止冯宝宝入炉，并与冯宝宝共同迎战神机百炼造物。\n冯宝宝：面对「恢复原本的样子」一度迟疑，被张楚岚喝止，转而与原型傀儡对峙。\n王也：在「高端局」中被曲彤以擤气轰出灵魂，魂魄昏迷、肉身被扣，生死未卜。\n张予德：雷法全开，独力拖住毕游龙、徐若宇、刘海川三人，为张楚岚与冯宝宝争取时间。\n毕游龙：与徐若宇、刘海川联手围攻张予德，为曲彤争取布局时间。\n徐若宇：受曲彤指派，参与围堵张予德。\n刘海川：受曲彤指派，参与围堵张予德。"
+        ]
+      ]
+    },
+    "characters": {
+      "label": "人物",
+      "columns": [
+        "人物ID",
+        "姓名",
+        "派系",
+        "关键关系",
+        "关键事件ID",
+        "简介",
+        "身份补充（姓名下方小字）"
+      ],
+      "wide": [
+        "关键关系",
+        "简介"
+      ],
+      "primary": "人物ID",
+      "rows": [
+        [
+          "C01",
+          "张楚岚",
+          "天师府／哪都通（临时工助理）",
+          "冯宝宝（搭档）、张怀义（祖父）、张之维（师爷）、张灵玉（同门）、吕良（合作）、王也（朋友）",
+          "E41,E02,E03,E04,E05,E06,E07,E08,E09,E10,E29",
+          "1996年生，张怀义之孙，修习金光咒与阳五雷，八奇技「炁体源流」继承人；心思缜密、处事圆滑，外号「不摇碧莲」。为查清祖父与冯宝宝身世踏入异人界，后任哪都通华北临时工助理。"
+        ],
+        [
+          "C02",
+          "冯宝宝",
+          "哪都通（首位临时工）／身世不明",
+          "张楚岚（搭档）、徐翔（收留）、徐三徐四（上级）、吕良（记忆修补）、无根生（生父）",
+          "E20,E25,E27,E29,E02,E03,E05,E07,E08,E09,E10",
+          "1944年苏醒于四川山洞并失去记忆，容貌不老、自愈力极强，1993年被徐翔救回成为哪都通首位临时工；最新剧情揭示其为全性前掌门无根生（冯曜）之女，身世主线核心。"
+        ],
+        [
+          "C03",
+          "吕良",
+          "全性／吕家村",
+          "吕慈（曾祖父／决裂）、吕恭（兄）、吕欢（表妹／惨死悬案）、张楚岚（合作）、冯宝宝（记忆修补）",
+          "E42,E32,E05,E08,E10",
+          "吕慈曾孙、吕恭之弟，先天异人，继承吕家明魂术，后疑似觉醒完整双全手；因吕欢之死被逐出吕家加入全性，将田晋中与张怀义记忆交给张楚岚，并为冯宝宝修补记忆，现为全性核心人物。"
+        ],
+        [
+          "C04",
+          "王也",
+          "武当",
+          "诸葛青（对手→挚友）、张楚岚（合作）、周蒙（太师爷）、云龙（师父）、陈金魁（痴迷风后）",
+          "E39,E45,E46,E04,E06,E07,E10",
+          "1989年生，武当云龙道长弟子、八奇技「风后奇门」传人，中海集团三少爷；慵懒随性却洞悉局势，因风后奇门被各方盯上，后协助张楚岚追查冯宝宝身世。"
+        ],
+        [
+          "C05",
+          "诸葛青",
+          "武侯派",
+          "王也（对手→挚友）、诸葛栱（父）、诸葛白（弟）、张楚岚（合作）",
+          "E40,E04,E06,E07",
+          "1990年生，武侯派诸葛栱之子，几十年来唯一掌握全部武侯奇门的天才，亦为明星艺人；罗天大醮败于王也后释然，后在碧游村悟出三昧真火。"
+        ],
+        [
+          "C06",
+          "张灵玉",
+          "天师府／哪都通（临时工助理）",
+          "张之维（师父）、张楚岚（同门）、夏禾（恋人）",
+          "E40,E04,E05,E07",
+          "1990年生，老天师张之维关门弟子，因与全性夏禾的亲密之事无法修成阳五雷，改修阴五雷；清冷自持，罗天大醮后逐渐接纳自己，后随张楚岚行动并加入哪都通华北。"
+        ],
+        [
+          "C07",
+          "张之维",
+          "天师府（十佬）",
+          "张静清（师父）、张怀义（师弟）、田晋中（师弟）、张楚岚（师侄／师爷）、龚庆（敌对）",
+          "E11,E13,E15,E24,E26,E04,E05",
+          "1900年生，龙虎山天师府第六十五代天师、十佬之一，人称「一绝顶」，当世最强异人；张楚岚的师爷。罗天大醮后因田晋中被杀孤身下山扫平全性。"
+        ],
+        [
+          "C08",
+          "张怀义",
+          "天师府",
+          "张之维（师兄）、田晋中（师弟）、张楚岚（孙子）、冯宝宝（托孤）、无根生（结义）",
+          "E15,E17,E01,E24,E29,E02",
+          "张楚岚祖父，张之维师弟，化名张锡林；1944年参与三十六贼结义并悟出八奇技「炁体源流」，此后一生逃亡，2003年现身唐门与杨烈同归于尽（身中丹噬），临终托孤冯宝宝。"
+        ],
+        [
+          "C09",
+          "吕慈",
+          "吕家村（十佬）",
+          "吕良（曾孙／决裂）、吕恭（曾孙）、端木瑛（囚禁／成婚）、吕家一脉",
+          "E23,E32,E08",
+          "吕家家主、十佬之一，外号「疯狗」，擅如意劲，极端护短；1945年捕获端木瑛以血脉传承获得明魂术，为守秘对吕良痛下杀手。"
+        ],
+        [
+          "C10",
+          "马仙洪",
+          "碧游村",
+          "马本在（先祖）、曲彤（「姐姐」／操控）、陈朵（收留）、张楚岚（敌对）",
+          "E01,E30,E07",
+          "马本在一脉后裔，继承八奇技「神机百炼」，碧游村村长，以修身炉与「如花」机关人偶闻名；自认有教无类，实则长期被曜星社曲彤以双全手篡改记忆操控。"
+        ],
+        [
+          "C11",
+          "徐三",
+          "哪都通",
+          "徐翔（父）、徐四（弟）、冯宝宝（临时工）、张楚岚（临时工助理）",
+          "E37,E27,E02,E03",
+          "徐翔长子，1980年生，哪都通华北分部干部，擅念动力、行事古板。"
+        ],
+        [
+          "C12",
+          "夏柳青",
+          "全性",
+          "梅金凤（倾心）、苑陶（后辈）、吕良（全性同伴）",
+          "E16,E05,E07,E08,E10",
+          "全性元老，人称「夏老」「凶伶」，擅神格面具与凌虚指；毕生倾心梅金凤，老天师扫平全性时隐匿保身，后追随吕良参与唐门等事件。"
+        ],
+        [
+          "C13",
+          "吕欢",
+          "吕家村",
+          "吕良（表兄）、吕慈（曾祖父）、吕恭（兄）",
+          "E32,E08",
+          "吕家明魂术造诣最高的后辈，天赋远在吕良之上，吕慈破例传其如意劲；2014年觉醒双全手后惨死，其死因成为吕良与吕家决裂的导火索。"
+        ],
+        [
+          "C14",
+          "陆玲珑",
+          "陆家",
+          "陆瑾（祖父）、陆琳（表哥）、张楚岚（罗天大醮同场）",
+          "E43,E44,E04,E05",
+          "1998年生，陆瑾孙女，性格要强执着，人称「绝不妥协」；1999年婴儿时期目睹母亲遇害而产生自毁倾向，后在罗天大醮登场并随张楚岚一行行动。"
+        ],
+        [
+          "C15",
+          "王蔼",
+          "王家（十佬）",
+          "王并（后辈）、风天养（拘灵遣将旧事）、王也（施压）",
+          "E21,E04,E06",
+          "王家十佬之一，擅完整版拘灵遣将（「服灵」）；1944年作保风天养换取完整传承，罗天大醮后与陈金魁等盯上王也。"
+        ],
+        [
+          "C16",
+          "王并",
+          "王家",
+          "王蔼（长辈）、风星潼（对手）、吕良（冲突）",
+          "E06,E08",
+          "王家年轻子弟，凭完整版拘灵遣将（服灵）在罗天大醮后与风星潼交手占优，吕家村篇中亦与吕良发生冲突。"
+        ],
+        [
+          "C17",
+          "苑陶",
+          "全性",
+          "苑金贵（父）、夏柳青（同门）、陆瑾（父仇牵连）",
+          "E16,E05",
+          "全性异人，苑金贵之子；其父当年因三一门寻仇被杀，临终嘱其报仇，苑陶由此与陆瑾、三一门旧怨相连，后参与罗天大醮全性攻山。"
+        ],
+        [
+          "C18",
+          "无根生",
+          "全性",
+          "冯宝宝（女儿）、张怀义（结义）、李慕玄（亦友亦敌）、左若童（交手）、梅金凤（倾慕）",
+          "E11,E34,E35,E16,E17,E18,E01,E19,E20",
+          "1900年生，本名冯曜，全性掌门，身怀「神明灵」，三十六贼结义带头人（排行第四，被张怀义称「四哥」）；1943年闯三一门致左若童仙逝，1944年甲申之乱后下落不明。"
+        ],
+        [
+          "C19",
+          "田晋中",
+          "天师府",
+          "张之维（师兄）、张怀义（师弟）、张楚岚（干孙子）、龚庆（杀害）",
+          "E24,E31,E05",
+          "张之维、张怀义的师弟，为保守张怀义下落1945年被废四肢，数十年守口如瓶；2013年被潜入龙虎山的龚庆套取记忆后杀害，其记忆经吕良转交张楚岚。"
+        ],
+        [
+          "C20",
+          "陆瑾",
+          "陆家（十佬）／原三一门",
+          "左若童（师父）、张之维（同辈）、郑子布（挚友）、无根生（仇敌）、陆玲珑（孙女）",
+          "E12,E13,E17,E18,E19,E22,E04",
+          "1905年生，十佬之一，人称「一生无暇」；三一门左若童弟子，1944年三一门覆灭时唯一幸存者，承挚友郑子布临终所托习得通天箓，与张之维、张怀义交情深厚。"
+        ],
+        [
+          "C21",
+          "左若童",
+          "三一门",
+          "陆瑾（弟子）、李慕玄（弟子）、无根生（交手）",
+          "E00,E18,E17",
+          "三一门掌门，修「逆生三重」，常年维持年轻容貌；1943年借无根生神明灵突破三重却发现仍不能通天，道心崩塌不久仙逝，三一门自此与全性结下血仇。"
+        ],
+        [
+          "C22",
+          "李慕玄",
+          "三一门／全性",
+          "左若童（师父）、王耀祖（师父）、无根生（亦友亦敌）、陆瑾（同门旧交）",
+          "E00,E14,E17,E18",
+          "1921年投身三一门，因不满试炼转投全性王耀祖，1928年习得「倒转八方」（人磁）；1943年恳请无根生闯三一门，间接导致左若童仙逝，避祸海外（纳森岛），人称「全性恶童」，后在三一门篇回忆往事。"
+        ],
+        [
+          "C23",
+          "徐翔",
+          "哪都通",
+          "冯宝宝（收留／追寻身世）、徐三徐四（子）、张怀义（见证其死）、赵方旭（上下级）",
+          "E20,E25,E27,E29",
+          "徐三徐四之父，儿时父母在四川捡回失忆的冯宝宝，余生都在帮她寻访身世；1993年加入哪都通并救回被拐卖的冯宝宝，见证张怀义临终托孤。"
+        ],
+        [
+          "C24",
+          "赵方旭",
+          "哪都通",
+          "徐翔（筹建搭档）、徐三徐四、张楚岚",
+          "E27,E30",
+          "哪都通董事长，威望极高，以维持异人社会稳定为己任；1993年筹备组建哪都通并邀徐翔加入，也是临时工制度的推动者。"
+        ],
+        [
+          "C25",
+          "陈朵",
+          "药仙会／哪都通→碧游村",
+          "廖忠（上司／父女般情谊）、老孟（救援者）、马仙洪（收留）、张楚岚（见证结局）",
+          "E30,E07",
+          "婴儿时期被药仙会选入炼蛊，49名孩童中唯一幸存者「蛊身圣童」；2010年被救出后任华南临时工，因渴望「选择的权利」出走碧游村，最终在六大临时工陪伴下毒发身亡。"
+        ],
+        [
+          "C26",
+          "廖忠",
+          "哪都通",
+          "陈朵（下属／如父女）、老孟（并肩救出陈朵）",
+          "E30,E07",
+          "哪都通华南大区负责人，与老孟共同剿灭药仙会救出陈朵，教其语言与生活常识；不忍亲手处决叛逃的陈朵，最终中蛊身亡。"
+        ],
+        [
+          "C27",
+          "老孟",
+          "哪都通（西北临时工）",
+          "陈朵（如父关爱）、廖忠（同僚）、张楚岚",
+          "E30,E07",
+          "哪都通西北大区临时工，能控制从原核生物到灵长类的生命；当年与廖忠救出陈朵，碧游村一役后终于理解陈朵的选择，陪她走完最后一程。"
+        ],
+        [
+          "C28",
+          "肖自在",
+          "哪都通（华东临时工）",
+          "解空（少林师父）、赵归真（对手）、张予德、老孟",
+          "E07",
+          "哪都通华东大区临时工，曾在少林寺剃度、拜十佬解空为师；自称「幸运的变态」，杀欲强烈却能克制不滥杀无辜，擅相面与少林功夫。"
+        ],
+        [
+          "C29",
+          "曲彤",
+          "曜星社",
+          "马仙洪（操控／「姐姐」）、端木瑛（双全手一脉／疑似关联）、吕良（双全手）",
+          "E47,E07,E08",
+          "曜星社社长，八奇技「双全手」继承者，疑似与端木瑛有关；早年以双全手修改马仙洪记忆将其变为傀儡，并一手推动修身炉、秦岭寻宝与吕家动荡。"
+        ],
+        [
+          "C30",
+          "端木瑛",
+          "济世堂",
+          "吕慈（被擒／成婚）、张怀义（结义）、曲彤（双全手一脉／疑似关联）",
+          "E01,E23",
+          "三十六贼之一，悟出八奇技「双全手」，曾尝试将双全手转化为先天异能；1945年被吕慈捕获困于吕家村，吕家明魂术即源于其血肉与血脉。"
+        ],
+        [
+          "C31",
+          "吕恭",
+          "吕家村",
+          "吕良（弟／反目）、吕慈（曾祖父）、吕欢（妹妹）",
+          "E32,E08",
+          "吕慈曾孙、吕良之兄，据其所称吕良杀害了亲妹妹吕欢，因而极其仇恨吕良；吕良与张楚岚会面时率吕家高手将其抓获。"
+        ],
+        [
+          "C32",
+          "龚庆",
+          "全性",
+          "毕渊（师父）、田晋中（潜入／杀害）、张之维（伏诛）",
+          "E31,E05",
+          "全性代掌门，毕渊弟子，以「鬼门针」与谋算著称；2013年潜入龙虎山化身田晋中身边「小羽子」，套取并夺取甲申记忆、杀害田晋中，后死于张之维之手。"
+        ],
+        [
+          "C33",
+          "夏禾",
+          "全性（四张狂）",
+          "张灵玉（恋人）、沈冲／高宁／窦梅（四张狂同伙）",
+          "E04,E05",
+          "全性四张狂之一「刮骨刀」，对应「色」，先天异人，能操纵欲望废人；与张灵玉相恋，亦是张灵玉无法修成阳五雷、改修阴五雷的缘由。"
+        ],
+        [
+          "C34",
+          "梅金凤",
+          "全性",
+          "无根生（毕生倾心）、夏柳青（倾慕者）、冯宝宝",
+          "E16,E20,E07,E10",
+          "全性元老，1940年加入，先天异人擅念动力，人称「金凤婆婆」；毕生倾心无根生，执着追查其下落，引领张楚岚与冯宝宝前往秦岭无根生藏宝地。"
+        ],
+        [
+          "C35",
+          "丁嶋安",
+          "全性",
+          "毕渊（启蒙老师）、那如虎（两豪杰／挚友）",
+          "E05",
+          "「一绝顶两豪杰」中的两豪杰之一，学百家艺样样精通，与十佬那如虎交手十余年不分高下；为求与高手对决加入全性，老天师下山时受挫未死。"
+        ],
+        [
+          "C36",
+          "毕渊",
+          "全性",
+          "龚庆（弟子）、丁嶋安（启蒙）、夏柳青",
+          "E31,E05",
+          "人称「毕姥爷」，手段「鬼门针」既可针灸亦可封穴，龚庆杀害田晋中所用即鬼门针；也是丁嶋安加入全性的启蒙老师。"
+        ],
+        [
+          "C37",
+          "风正豪",
+          "天下会（十佬）",
+          "风天养（祖父）、风星潼（子）、风莎燕（女）、王蔼（王家旧怨）、张楚岚（赏识）",
+          "E21,E04,E07",
+          "天下集团／天下会创立者，十佬之一，风天养后裔，仅得不完整拘灵遣将；枭雄心性，看好张楚岚，暗中隐忍王家压制。"
+        ],
+        [
+          "C38",
+          "风星潼",
+          "天下会",
+          "风正豪（父）、风莎燕（姐）、王并（对手）、王子仲（请灵）",
+          "E04,E06",
+          "风正豪之子，掌握不完整的拘灵遣将，曾请「大国手」王子仲之灵；罗天大醮后与王并交手落败，是张楚岚前期好友。"
+        ],
+        [
+          "C39",
+          "风莎燕",
+          "天下会",
+          "风正豪（父）、风星潼（弟）、冯宝宝（关系恶劣）、张楚岚（父亲撮合）",
+          "E04",
+          "风正豪之女、风星潼之姐，具备空间穿梭能力；表面大家闺秀实则叛逆，与冯宝宝关系不佳，风正豪曾鼓励其与张楚岚交往。"
+        ],
+        [
+          "C40",
+          "周圣",
+          "武当",
+          "周蒙（弟）、谷畸亭等（结义）、王也（风后奇门一脉）",
+          "E01,E21,E06",
+          "三十六贼之一，悟出八奇技「风后奇门」，1944年将秘籍交予武当同门后销声匿迹；后来现身指导王也参悟风后奇门，并向其透露冯宝宝身世。"
+        ],
+        [
+          "C41",
+          "周蒙",
+          "武当",
+          "周圣（兄）、王也（太师爷）",
+          "E21,E06",
+          "武当山现任当家人，周圣之弟，人称「小猴子」，甲申之乱知情人之一；将王也收入云龙道长门下，对风后奇门与甲申旧事了解颇深。"
+        ],
+        [
+          "C42",
+          "阮丰",
+          "散人／纳森岛",
+          "巴伦（传人）、三十六贼结义兄弟",
+          "E01,E28,E10",
+          "三十六贼之一，悟出八奇技「六库仙贼」（圣人盗），甲申之乱后逃往干城章嘉峰修行，后移居纳森岛；1995年将六库仙贼传予巴伦。"
+        ],
+        [
+          "C43",
+          "巴伦",
+          "散人／全性（曾）",
+          "阮丰（师父）、夏柳青、梅金凤",
+          "E36,E28,E10,E49",
+          "1960年生，曾在全性与夏柳青、梅金凤同行；1995年在干城章嘉峰失联偶遇阮丰，因坚持不吃人获传六库仙贼，后参与秦岭与纳森岛事件。"
+        ],
+        [
+          "C44",
+          "许新",
+          "唐门",
+          "董昌（师兄）、无根生（结义）、张怀义（结义）、杨烈（同门）",
+          "E16,E17,E01,E09",
+          "唐门弟子，与师兄董昌一同加入三十六贼，1940年绵山之战幸存；拒绝背叛结义兄弟，后继任唐门门长，在唐门篇揭示甲申旧事。"
+        ],
+        [
+          "C45",
+          "陈金魁",
+          "术字门（十佬）",
+          "王也（痴迷风后／拜师未果）、胡图（术字门前辈）、周圣（无字版风后图）",
+          "E04,E06",
+          "术字门头号人物、十佬之一，擅六爻金钱课；罗天大醮见识风后奇门后陷入执念，屡次向王也索要传承未果，最终被周圣逼问后疯掉。"
+        ],
+        [
+          "C46",
+          "张静清",
+          "天师府",
+          "张之维（弟子）、张怀义（弟子）",
+          "E13,E15,E26",
+          "龙虎山上一代老天师，张之维与张怀义之师；1920年点破张怀义藏私后亲传雷法并赐姓，1950年坐化，传位张之维。"
+        ],
+        [
+          "C47",
+          "张予德",
+          "天师府／张家",
+          "张怀义（父）、张楚岚（子）",
+          "E02,E29",
+          "张怀义之子、张楚岚之父，对张楚岚管教极严，禁止其在普通人面前使用异能；张怀义死后离家出走，下落不明，曾在墓前叮嘱张楚岚学会隐藏自己。"
+        ],
+        [
+          "C48",
+          "王耀祖",
+          "全性",
+          "李慕玄（弟子）、无根生",
+          "E14,E00",
+          "全性前辈，李慕玄不满三一门试炼后拜其为师，二人一同行走江湖；与无根生等全性元老亦有往来。"
+        ],
+        [
+          "C49",
+          "苑金贵",
+          "全性",
+          "苑陶（子）、陆瑾（仇怨）",
+          "E18,E16",
+          "全性成员，1927—1930年三一门血洗全性时拒绝交出无根生与李慕玄下落，妻儿险遭杀害，临终令儿子苑陶为其报仇。"
+        ],
+        [
+          "C50",
+          "郑子布",
+          "上清",
+          "陆瑾（挚友／托付通天箓）、张怀义等（结义）",
+          "E01,E22",
+          "三十六贼之一，悟出八奇技「通天箓」；被抓捕后惨遭折磨，临死前逃出并将通天箓托付给挚友陆瑾。"
+        ],
+        [
+          "C51",
+          "谷畸亭",
+          "家传术士",
+          "胡图（围攻）、张怀义等（结义）",
+          "E01,E21",
+          "三十六贼之一，悟出八奇技「大罗洞观」；1944年被术字门门长胡图率人围攻时凭空消失，此后下落不明，胡图因此神志失常。"
+        ],
+        [
+          "C52",
+          "风天养",
+          "凉山",
+          "风正豪（孙）、王蔼（作保／拘灵遣将）",
+          "E01,E21",
+          "凉山大觋，风正豪祖父，三十六贼之一，悟出八奇技「拘灵遣将」；被王家擒获后交出八奇技情报，以发誓不传完整版换取风家存续。"
+        ],
+        [
+          "C53",
+          "马本在",
+          "天工堂",
+          "马仙洪（后裔）、阮丰等（结义）",
+          "E01,E07",
+          "三十六贼之一，天工堂炼器师，绰号「三尺小班输」，悟出八奇技「神机百炼」；甲申之乱中携家人逃亡，将神机百炼传予后人。"
+        ],
+        [
+          "C54",
+          "胡图",
+          "术字门",
+          "谷畸亭（围攻／执念）、陈金魁（后辈）",
+          "E21",
+          "原术字门门长，三十六贼名单泄露时杀门中晚辈胡海旺沽名钓誉，后亲率亲信围攻谷畸亭，目睹其凭空消失后逐渐发疯。"
+        ],
+        [
+          "C55",
+          "云龙",
+          "武当",
+          "王也（师父）、周蒙",
+          "E06",
+          "王也在武当山的师父，擅武当太极拳，能徒手接下陈金魁的卜课金钱；常为王也的懒散气得动手，实则颇为疼爱。"
+        ],
+        [
+          "C56",
+          "诸葛栱",
+          "武侯派",
+          "诸葛青（子）、诸葛白（子）",
+          "E04",
+          "武侯派掌门，诸葛青、诸葛白之父，与哪都通关系较好；性格不甚靠谱，曾给公司员工算姻缘闹出笑话。"
+        ],
+        [
+          "C57",
+          "诸葛白",
+          "武侯派",
+          "诸葛青（兄）、诸葛栱（父）",
+          "E04",
+          "诸葛青之弟，武侯派传人，使用奇门遁甲，实力不俗但胆子极小；罗天大醮未及出手便被金猛吓晕，此后请金猛到家中练胆。"
+        ],
+        [
+          "C58",
+          "陆琳",
+          "陆家／三一门一脉",
+          "陆瑾（祖父）、陆玲珑（表妹）、李慕玄（因缘）",
+          "E04",
+          "陆玲珑表哥，继承陆家「逆生三重」，与陆玲珑一同在罗天大醮登场；与全性李慕玄有因缘，纳森岛篇中与之纠葛颇深。"
+        ],
+        [
+          "C59",
+          "柳妍妍",
+          "全性／湘西柳家",
+          "吕良（指使）、张楚岚（冲突）、徐三徐四",
+          "E02",
+          "早期登场的全性新人，受吕良指使盗取张怀义遗体并绑架张楚岚，危急时被吕良抛下，后与哪都通方面有所交集。"
+        ],
+        [
+          "C60",
+          "涂君房",
+          "全性",
+          "吕良（双全手医治）、丁嶋安",
+          "E05,E08",
+          "全性元老，外号「尸魔」，擅操控三尸，中招者运气时三尸显化受困；老天师扫平全性时被废，后由吕良以双全手治愈。"
+        ],
+        [
+          "C61",
+          "杨烈",
+          "唐门",
+          "许新、董昌（绵山战友）、唐门众人",
+          "E16,E29,E09",
+          "唐门弟子、后任门长，1940年绵山之战「十去三归」幸存者；2003年与张怀义同归于尽，唐门篇中由许新讲述其旧事。"
+        ],
+        [
+          "C62",
+          "董昌",
+          "唐门",
+          "许新（师弟）、无根生（结义）、张怀义（结义）",
+          "E16,E17,E01",
+          "唐门弟子、许新的师兄，与许新一同加入三十六贼，绵山之战幸存；因拒绝背叛结义兄弟，选择被门派处决。"
+        ],
+        [
+          "C63",
+          "那如虎",
+          "吸古阁（十佬）",
+          "丁嶋安（两豪杰／挚友）、柴言（师父）",
+          "E05",
+          "十佬中最年轻者，领导吸古阁，「一绝顶两豪杰」中的另一豪杰，与丁嶋安交手十余年不分伯仲，为人谦逊。"
+        ],
+        [
+          "C64",
+          "解空",
+          "少林寺（十佬）",
+          "肖自在（弟子）",
+          "E07",
+          "少林寺高僧，十佬之一，肖自在当年在少林剃发修行时的师父；肖自在离寺加入哪都通后仍与其保持关系。"
+        ],
+        [
+          "C65",
+          "徐四",
+          "哪都通",
+          "徐翔（父）、徐三（兄）、冯宝宝（临时工）、张楚岚（临时工助理）",
+          "E38,E27,E02,E03",
+          "徐翔次子，1983年生，哪都通华北分部干部，豁达痞气，直接负责张楚岚与冯宝宝，并教冯宝宝「阿威十八式」。"
+        ],
+        [
+          "C66",
+          "梁挺",
+          "全性",
+          "无根生（允诺助其完成心愿）、许新、董昌",
+          "E33,E35,E16",
+          "甲申前史人物，1910～1920年间屠灭师门；1938年得无根生允诺助其完成心愿并随行两年，1940年绵山之战身死。"
+        ],
+        [
+          "C67",
+          "莫名居士",
+          "全性",
+          "无根生（为其剃度守关）",
+          "E35",
+          "全性恶人，1938年得无根生剃度并为其守关，开悟后被王家带走。"
+        ],
+        [
+          "C68",
+          "赵老板",
+          "唐门／委托方",
+          "许新、杨烈",
+          "E16",
+          "1940年6月委托唐门斩首比壑山忍者头目的委托人。"
+        ],
+        [
+          "C69",
+          "哈日查盖",
+          "散人",
+          "苏赫巴兽（父）",
+          "E40,E49",
+          "苏赫巴兽之子，其父母于1990年相遇；纳森岛篇中随外国异人势力登场。"
+        ],
+        [
+          "C70",
+          "苏赫巴兽",
+          "散人",
+          "哈日查盖（子）",
+          "E40",
+          "哈日查盖之父，1990年遇到哈日查盖的母亲。"
+        ],
+        [
+          "C71",
+          "似冲",
+          "三一门",
+          "左若童（师弟）、澄真（同门）",
+          "E50,E51",
+          "三一门门长左若童师弟，逆生三重已过二重；不遵左若童遗训逼问无根生，死于冲突。",
+          "三一门师叔 · 逆生三重二重"
+        ],
+        [
+          "C72",
+          "澄真",
+          "三一门",
+          "似冲（同门）、陆瑾（同门）",
+          "E50,E51",
+          "三一门弟子，与似冲一同逼问无根生并遇害，成为三一门与全性血战的导火索。",
+          "三一门弟子 · 血仇导火索"
+        ],
+        [
+          "C73",
+          "刘得水",
+          "三一门",
+          "左若童（师）、陆瑾（少年同门）",
+          "E00,E51",
+          "与陆瑾、李慕玄同来拜师三一门，被左若童送往燕武堂；后与陆瑾交手被一招打哭。",
+          "左若童弟子 · 后入燕武堂"
+        ],
+        [
+          "C74",
+          "刘渭",
+          "散人",
+          "陆瑾（受托）",
+          "E51",
+          "前江湖小栈掌柜，外号「须臾透满城」；受陆瑾之托追查无根生未果。",
+          "江湖小栈掌柜 · 须臾透满城"
+        ],
+        [
+          "C75",
+          "王震球",
+          "哪都通",
+          "郝意（上级）、陆玲珑（治愈）",
+          "E52,E56",
+          "哪都通西南大区临时工，爱称「爱之马杀鸡」，身怀神格面具；吸收陆玲珑身上的恶病为其治愈。",
+          "西南大区临时工 · 神格面具"
+        ],
+        [
+          "C76",
+          "高二壮",
+          "哪都通",
+          "高廉（父）、赵方旭",
+          "E54,E56",
+          "哪都通东北大区临时工，本名高钰珊，小名二壮；先天操纵电波、以阳神形态作战，黑客「魅影」；肉身被曲彤炸毁后灵魂由刘师兄救住。",
+          "东北大区临时工 · 阳神／黑客「魅影」"
+        ],
+        [
+          "C77",
+          "高廉",
+          "哪都通",
+          "高二壮（女）",
+          "E55,E56",
+          "哪都通东北大区负责人，出马仙（狐仙胡天彪），二壮之父；曾负责妖刀蛭丸处理工作。",
+          "东北大区负责人 · 出马仙"
+        ],
+        [
+          "C78",
+          "任菲",
+          "哪都通",
+          "张予德（临时工）",
+          "E58",
+          "哪都通华中大区负责人，人称「任大小姐」，开国元勋后代；黑管（张予德）的直属上级。",
+          "华中大区负责人 · 黑管上级"
+        ],
+        [
+          "C79",
+          "刘师兄",
+          "哪都通",
+          "赵方旭、高二壮",
+          "E56",
+          "赵方旭派来处理八奇技事务的「刘师兄」，在二壮肉身被毁时救住其阳神不散。",
+          "公司刘师兄 · 救二壮阳神"
+        ],
+        [
+          "C80",
+          "纳森王",
+          "纳森岛",
+          "以利亚（卫）、李慕玄（外祖父）",
+          "E54",
+          "纳森岛之王，承神树意志，统领纳森九卫与神民；借各方势力削弱贝希摩斯，神树被炸后文明覆灭。",
+          "纳森岛之王 · 神树意志继承者"
+        ],
+        [
+          "C81",
+          "以利亚",
+          "纳森岛",
+          "纳森王（王）",
+          "E54",
+          "纳森九卫之一，曾赴二十四节谷打探阮丰线索，负责纳森岛对外交涉。",
+          "纳森九卫之一"
+        ],
+        [
+          "C82",
+          "倒吊",
+          "乐园",
+          "肖恩（对手）、纳森王",
+          "E54",
+          "纳森岛南方「乐园」首领，SP1幸存者，与肖恩同期获得力量，正面击败肖恩。",
+          "乐园首领 · SP1幸存者"
+        ],
+        [
+          "C83",
+          "罗恩",
+          "贝希摩斯",
+          "纳森王（敌对）",
+          "E54",
+          "贝希摩斯纳森岛行动主导者，强权施压试图接管神树，后被鬣狗挟持反水。",
+          "贝希摩斯代表 · 纳森岛行动主导"
+        ],
+        [
+          "C84",
+          "王国平",
+          "曜星社",
+          "阮丰（师）、曲彤（上级）",
+          "E54,E57",
+          "受曲彤派往纳森岛接近阮丰并习得六库仙贼；魔迂宫中与巴伦对决。",
+          "曲彤眷属 · 六库仙贼"
+        ],
+        [
+          "C85",
+          "柴言",
+          "曜星社",
+          "那如虎（徒）、曲彤（控制）",
+          "E53",
+          "那如虎之师，被曲彤以双全手控制认知，参与暗堡截杀张楚岚；异能瓦解后杀萧霄并自尽。",
+          "那如虎之师 · 被双全手控制"
+        ],
+        [
+          "C86",
+          "萧霄",
+          "曜星社",
+          "曲彤（控制）",
+          "E53",
+          "被曲彤以双全手控制的上根器，以擤气轰出张楚岚灵魂，终被柴言所杀。",
+          "曲彤上根器 · 擤气"
+        ],
+        [
+          "C87",
+          "姜流",
+          "曜星社",
+          "曲彤（控制）",
+          "E53",
+          "被曲彤以双全手控制的上根器，欲自爆杀张楚岚，异能被破坏后被柴言撕碎。",
+          "曲彤上根器 · 自爆未成"
+        ],
+        [
+          "C88",
+          "刘梅",
+          "曜星社",
+          "端木瑛（托付）、曲彤（女）",
+          "E56",
+          "端木瑛心灰意冷后托付「续行其志」之人，生下赵童童并将其培养为执行者。",
+          "端木瑛托付者 · 曲彤之母"
+        ],
+        [
+          "C89",
+          "毕游龙",
+          "哪都通",
+          "毕渊（父）、曲彤（依附）",
+          "E56,E58,E59",
+          "哪都通公司董事，毕渊之子；卧底身份使其信任动摇，被曲彤收服，魔迂宫中遭张予德一击重创。",
+          "公司董事 · 毕渊之子 · 后依附曲彤"
+        ],
+        [
+          "C90",
+          "唐妙兴",
+          "唐门",
+          "许新（继任者）",
+          "E09",
+          "唐门门长，筹谋多年打开唐冢请出许新，选择继承丹噬以身殉道，临终传位于许新。",
+          "唐门门长 · 以身殉道传丹噬"
+        ],
+        [
+          "C91",
+          "仇让",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "身怀鎏金如意，曾为救马仙洪被公司收编，魔迂宫中与袁师笑同组参战。",
+          "鎏金如意 · 魔迂宫参战"
+        ],
+        [
+          "C92",
+          "袁师笑",
+          "求真会",
+          "仇让（同伴）",
+          "E57",
+          "求真会成员，与仇让同组进入魔迂宫，对阵眷属袁娜。",
+          "求真会成员 · 魔迂宫参战"
+        ],
+        [
+          "C93",
+          "单固贤",
+          "家传术士",
+          "曲彤（控制）",
+          "E57",
+          "单家符箓传人，受曲彤控制成为魔迂宫眷属，以拘灵遣将迎战单士童、凌霄炎落败。",
+          "单家符箓 · 曲彤眷属"
+        ],
+        [
+          "C94",
+          "王义为",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，以擤气与「他化自在天魔咒」对战陆瑾、吕慈、肖自在、诸葛青「心魔四人组」。",
+          "曲彤眷属 · 他化自在天魔咒"
+        ],
+        [
+          "C95",
+          "余小赢",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，身兼神机百炼与点穴，与风莎燕、贾正亮交手。",
+          "曲彤眷属 · 神机百炼＋点穴"
+        ],
+        [
+          "C96",
+          "徐若宇",
+          "曜星社",
+          "曲彤",
+          "E58,E59",
+          "曲彤手下，魔迂宫中与毕游龙、刘海川联手围堵张予德。",
+          "曲彤手下 · 魔迂宫围堵"
+        ],
+        [
+          "C97",
+          "刘海川",
+          "曜星社",
+          "曲彤",
+          "E58,E59",
+          "曲彤手下，魔迂宫中与毕游龙、徐若宇联手围堵张予德。",
+          "曲彤手下 · 魔迂宫围堵"
+        ],
+        [
+          "C98",
+          "贾正亮",
+          "天下会",
+          "风莎燕（搭档）、贾正瑜（兄）",
+          "E57",
+          "天下会贾家兄弟之一，与风莎燕搭档进入魔迂宫，对阵余小赢。",
+          "天下会贾家 · 魔迂宫参战"
+        ],
+        [
+          "C99",
+          "魏亮",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，以神机百炼操控数十人偶围攻张灵玉、陆琳、陆玲珑。",
+          "曲彤眷属 · 神机百炼人偶"
+        ],
+        [
+          "C100",
+          "袁娜",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，以纸扎与双全手手段对阵仇让、袁师笑。",
+          "曲彤眷属 · 纸扎／双全手"
+        ],
+        [
+          "C101",
+          "于灿",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，以剑气与黑管（张予德）交手。",
+          "曲彤眷属 · 剑气"
+        ],
+        [
+          "C102",
+          "洪占一",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，魔迂宫开局被陆瑾、吕慈、肖自在联手秒掉。",
+          "曲彤眷属 · 开局败北"
+        ],
+        [
+          "C103",
+          "罗可期",
+          "曜星社",
+          "曲彤",
+          "E57",
+          "曲彤眷属，以拘灵遣将迎战黄宁儿。",
+          "曲彤眷属 · 拘灵遣将"
+        ]
+      ]
+    },
+    "factions": {
+      "label": "派系",
+      "columns": [
+        "派系ID",
+        "名称",
+        "立场",
+        "成员"
+      ],
+      "wide": [
+        "立场",
+        "成员"
+      ],
+      "primary": "派系ID",
+      "rows": [
+        [
+          "F01",
+          "天师府",
+          "正道名门，镇守龙虎山，维护异人界秩序",
+          "张之维、张静清、张怀义、田晋中、张灵玉、张楚岚、张予德"
+        ],
+        [
+          "F02",
+          "哪都通",
+          "异人界官方管理机构，负责维稳与临时工调度",
+          "赵方旭、徐翔、徐三、徐四、冯宝宝、张楚岚、陈朵、廖忠、老孟、肖自在、张予德、王震球"
+        ],
+        [
+          "F03",
+          "吕家村",
+          "十佬之一，保守封闭，独守明魂术／双全手之秘",
+          "吕慈、吕恭、吕良、吕欢"
+        ],
+        [
+          "F04",
+          "全性",
+          "无规则异人组织，行事乖张，与名门正派长期对立",
+          "无根生、龚庆、夏柳青、梅金凤、吕良、苑陶、苑金贵、毕渊、夏禾、丁嶋安、涂君房、李慕玄、柳妍妍"
+        ],
+        [
+          "F05",
+          "武当",
+          "正道名门，风后奇门一脉所在",
+          "周圣、周蒙、云龙、王也"
+        ],
+        [
+          "F06",
+          "武侯派",
+          "诸葛亮后裔一脉，以八卦术数见长",
+          "诸葛栱、诸葛青、诸葛白"
+        ],
+        [
+          "F07",
+          "王家",
+          "十佬之一，与甲申旧事及八奇技渊源颇深",
+          "王蔼、王并"
+        ],
+        [
+          "F08",
+          "碧游村",
+          "马仙洪建立的异人聚落，以神机百炼造物",
+          "马仙洪、陈朵及十二上根器"
+        ],
+        [
+          "F09",
+          "唐门",
+          "以暗器与机关著称的异人世家",
+          "杨烈、许新、董昌、唐门众人"
+        ],
+        [
+          "F10",
+          "陆家",
+          "十佬之一，异人世家，与天师府交好",
+          "陆瑾、陆玲珑、陆琳"
+        ],
+        [
+          "F11",
+          "三一门",
+          "以「逆生三重」闻名的门派，1944年覆灭",
+          "左若童、陆瑾、李慕玄、似冲、澄真"
+        ],
+        [
+          "F12",
+          "天下会",
+          "风正豪创立的新兴势力，十佬之一",
+          "风正豪、风星潼、风莎燕"
+        ],
+        [
+          "F13",
+          "曜星社",
+          "曲彤执掌的神秘组织，与八奇技暗线相关",
+          "曲彤及曜星社成员"
+        ],
+        [
+          "F14",
+          "术字门",
+          "十佬势力之一，以术数见长",
+          "陈金魁、胡图、何远"
+        ],
+        [
+          "F15",
+          "纳森岛",
+          "海外异人聚落，与三十六贼及八奇技旧事相连",
+          "阮丰、巴伦、李慕玄等"
+        ],
+        [
+          "F16",
+          "散人",
+          "无门无派的异人",
+          "阮丰、巴伦、张怀义（早年）等"
+        ],
+        [
+          "F17",
+          "济世堂",
+          "医门世家，端木瑛出身之门派，以医术与双全手闻名",
+          "端木瑛"
+        ],
+        [
+          "F18",
+          "上清",
+          "道门一脉，郑子布出身之门派，通天箓源流",
+          "郑子布"
+        ],
+        [
+          "F19",
+          "天工堂",
+          "以炼器、御物、化物见长的门派，神机百炼源流",
+          "马本在、赵填海、赵平山"
+        ],
+        [
+          "F20",
+          "凉山",
+          "凉山大觋一脉，拘灵遣将源流",
+          "风天养、风正豪"
+        ],
+        [
+          "F21",
+          "家传术士",
+          "谷畸亭所属的家传术法一脉，大罗洞观源流",
+          "谷畸亭"
+        ],
+        [
+          "F22",
+          "燕武堂",
+          "刘得水所属门派，与三一门有旧",
+          "刘得水"
+        ],
+        [
+          "F23",
+          "乐园",
+          "纳森岛南方势力，罪犯与异人聚集地，倒吊为首",
+          "倒吊"
+        ],
+        [
+          "F24",
+          "贝希摩斯",
+          "外国异人集团，试图接管纳森岛神树",
+          "罗恩、鬣狗"
+        ],
+        [
+          "F25",
+          "求真会",
+          "异人界组织，袁师笑所属",
+          "袁师笑"
+        ]
+      ]
+    },
+    "relations": {
+      "label": "关系表",
+      "columns": [
+        "人物A",
+        "人物B",
+        "关系类型",
+        "变化事件ID"
+      ],
+      "wide": [
+        "关系类型"
+      ],
+      "primary": "人物A",
+      "rows": [
+        [
+          "张楚岚",
+          "冯宝宝",
+          "搭档／相互守护",
+          "E02"
+        ],
+        [
+          "张楚岚",
+          "张怀义",
+          "祖孙（炁体源流传承）",
+          "E29"
+        ],
+        [
+          "张楚岚",
+          "张之维",
+          "师爷／师侄",
+          "E04"
+        ],
+        [
+          "张楚岚",
+          "张灵玉",
+          "同门（曾为对手）",
+          "E04"
+        ],
+        [
+          "张楚岚",
+          "吕良",
+          "合作／盟友",
+          "E08"
+        ],
+        [
+          "冯宝宝",
+          "吕良",
+          "记忆修补者与被修补者",
+          "E08"
+        ],
+        [
+          "吕良",
+          "吕慈",
+          "曾祖孙 → 决裂",
+          "E08"
+        ],
+        [
+          "吕良",
+          "吕欢",
+          "表兄妹／惨死悬案",
+          "E32"
+        ],
+        [
+          "王也",
+          "诸葛青",
+          "对手 → 挚友",
+          "E06"
+        ],
+        [
+          "王也",
+          "张楚岚",
+          "朋友／情报合作",
+          "E06"
+        ],
+        [
+          "张楚岚",
+          "马仙洪",
+          "敌对",
+          "E07"
+        ],
+        [
+          "冯宝宝",
+          "张怀义",
+          "甲申旧识／临终托孤",
+          "E29"
+        ],
+        [
+          "张之维",
+          "张怀义",
+          "师兄弟",
+          "E13"
+        ],
+        [
+          "张之维",
+          "田晋中",
+          "师兄弟",
+          "E24"
+        ],
+        [
+          "张怀义",
+          "田晋中",
+          "师兄弟／守密",
+          "E24"
+        ],
+        [
+          "张之维",
+          "张静清",
+          "师徒",
+          "E26"
+        ],
+        [
+          "张怀义",
+          "张静清",
+          "师徒",
+          "E13"
+        ],
+        [
+          "张楚岚",
+          "田晋中",
+          "干祖孙／记忆托付",
+          "E31"
+        ],
+        [
+          "张楚岚",
+          "张予德",
+          "父子",
+          "E02"
+        ],
+        [
+          "张怀义",
+          "张予德",
+          "父子",
+          "E29"
+        ],
+        [
+          "冯宝宝",
+          "徐翔",
+          "收留／追寻身世",
+          "E27"
+        ],
+        [
+          "赵方旭",
+          "徐翔",
+          "组建哪都通／上下级",
+          "E27"
+        ],
+        [
+          "冯宝宝",
+          "无根生",
+          "父女（最新剧情揭示）",
+          "E20"
+        ],
+        [
+          "无根生",
+          "张怀义",
+          "三十六贼结义兄弟",
+          "E01"
+        ],
+        [
+          "无根生",
+          "端木瑛",
+          "三十六贼结义兄弟",
+          "E01"
+        ],
+        [
+          "无根生",
+          "李慕玄",
+          "亦敌亦友／闯三一门",
+          "E17"
+        ],
+        [
+          "无根生",
+          "左若童",
+          "交手／致其道心崩塌",
+          "E17"
+        ],
+        [
+          "无根生",
+          "梅金凤",
+          "倾慕／全性元老",
+          "E20"
+        ],
+        [
+          "夏柳青",
+          "梅金凤",
+          "倾心／全性元老",
+          "E16"
+        ],
+        [
+          "陆瑾",
+          "左若童",
+          "师徒",
+          "E00"
+        ],
+        [
+          "陆瑾",
+          "张之维",
+          "同辈／幼年被打哭",
+          "E13"
+        ],
+        [
+          "陆瑾",
+          "郑子布",
+          "挚友／通天箓托付",
+          "E22"
+        ],
+        [
+          "陆瑾",
+          "无根生",
+          "师门血仇／三一门覆灭",
+          "E19"
+        ],
+        [
+          "陆瑾",
+          "陆玲珑",
+          "祖孙",
+          "E04"
+        ],
+        [
+          "陆瑾",
+          "陆琳",
+          "祖孙／逆生三重",
+          "E04"
+        ],
+        [
+          "陆玲珑",
+          "陆琳",
+          "表兄妹",
+          "E04"
+        ],
+        [
+          "李慕玄",
+          "王耀祖",
+          "师徒",
+          "E14"
+        ],
+        [
+          "李慕玄",
+          "苑金贵",
+          "挑拨／全性恩怨",
+          "E18"
+        ],
+        [
+          "苑金贵",
+          "苑陶",
+          "父子／复仇遗命",
+          "E16"
+        ],
+        [
+          "吕慈",
+          "端木瑛",
+          "囚禁／成婚／明魂术源头",
+          "E23"
+        ],
+        [
+          "吕慈",
+          "吕恭",
+          "曾祖孙",
+          "E08"
+        ],
+        [
+          "吕恭",
+          "吕良",
+          "兄弟／反目",
+          "E08"
+        ],
+        [
+          "端木瑛",
+          "曲彤",
+          "双全手一脉／疑似关联",
+          "E30"
+        ],
+        [
+          "曲彤",
+          "马仙洪",
+          "操控／「姐姐」",
+          "E07"
+        ],
+        [
+          "马仙洪",
+          "陈朵",
+          "收留／给予选择",
+          "E07"
+        ],
+        [
+          "陈朵",
+          "廖忠",
+          "上下级／父女般情谊",
+          "E30"
+        ],
+        [
+          "陈朵",
+          "老孟",
+          "救援／如父关爱",
+          "E30"
+        ],
+        [
+          "廖忠",
+          "老孟",
+          "并肩救出陈朵",
+          "E30"
+        ],
+        [
+          "张楚岚",
+          "陈朵",
+          "给予选择／见证结局",
+          "E07"
+        ],
+        [
+          "马仙洪",
+          "马本在",
+          "祖孙／神机百炼一脉",
+          "E01"
+        ],
+        [
+          "马本在",
+          "阮丰",
+          "三十六贼结义兄弟",
+          "E01"
+        ],
+        [
+          "阮丰",
+          "巴伦",
+          "师徒／六库仙贼",
+          "E28"
+        ],
+        [
+          "周圣",
+          "周蒙",
+          "兄弟／风后奇门",
+          "E21"
+        ],
+        [
+          "周蒙",
+          "王也",
+          "太师爷／师承",
+          "E06"
+        ],
+        [
+          "云龙",
+          "王也",
+          "师徒",
+          "E06"
+        ],
+        [
+          "王也",
+          "陈金魁",
+          "痴迷风后／拜师未果",
+          "E06"
+        ],
+        [
+          "王蔼",
+          "王并",
+          "长辈／王家",
+          "E06"
+        ],
+        [
+          "王蔼",
+          "风天养",
+          "拘灵遣将／王家作保",
+          "E21"
+        ],
+        [
+          "风天养",
+          "风正豪",
+          "祖孙／拘灵遣将",
+          "E21"
+        ],
+        [
+          "风正豪",
+          "风星潼",
+          "父子",
+          "E04"
+        ],
+        [
+          "风正豪",
+          "风莎燕",
+          "父女",
+          "E04"
+        ],
+        [
+          "风星潼",
+          "风莎燕",
+          "兄妹",
+          "E04"
+        ],
+        [
+          "风星潼",
+          "王并",
+          "对手／拘灵遣将",
+          "E06"
+        ],
+        [
+          "诸葛栱",
+          "诸葛青",
+          "父子",
+          "E04"
+        ],
+        [
+          "诸葛青",
+          "诸葛白",
+          "兄弟",
+          "E04"
+        ],
+        [
+          "张灵玉",
+          "夏禾",
+          "恋人／阴五雷之因",
+          "E05"
+        ],
+        [
+          "夏柳青",
+          "吕良",
+          "全性同伴",
+          "E08"
+        ],
+        [
+          "毕渊",
+          "龚庆",
+          "师徒",
+          "E31"
+        ],
+        [
+          "毕渊",
+          "丁嶋安",
+          "启蒙之师",
+          "E31"
+        ],
+        [
+          "龚庆",
+          "田晋中",
+          "潜入／杀害",
+          "E31"
+        ],
+        [
+          "龚庆",
+          "张之维",
+          "代掌门／伏诛",
+          "E05"
+        ],
+        [
+          "许新",
+          "董昌",
+          "师兄弟／三十六贼",
+          "E16"
+        ],
+        [
+          "许新",
+          "无根生",
+          "结义／再遇",
+          "E16"
+        ],
+        [
+          "董昌",
+          "无根生",
+          "结义／拒背叛",
+          "E17"
+        ],
+        [
+          "许新",
+          "张怀义",
+          "三十六贼结义",
+          "E01"
+        ],
+        [
+          "张怀义",
+          "无根生",
+          "结义／超越禁制",
+          "E01"
+        ],
+        [
+          "张之维",
+          "陆瑾",
+          "同辈／维护与认可",
+          "E05"
+        ],
+        [
+          "张楚岚",
+          "王也",
+          "求助／情报往来",
+          "E06"
+        ],
+        [
+          "夏柳青",
+          "苑陶",
+          "全性同门",
+          "E05"
+        ],
+        [
+          "丁嶋安",
+          "那如虎",
+          "两豪杰／挚友",
+          "E05"
+        ],
+        [
+          "肖自在",
+          "解空",
+          "师徒",
+          "E07"
+        ],
+        [
+          "巴伦",
+          "夏柳青",
+          "全性旧识",
+          "E10"
+        ],
+        [
+          "谷畸亭",
+          "胡图",
+          "围攻／凭空消失",
+          "E21"
+        ],
+        [
+          "郑子布",
+          "陆瑾",
+          "挚友／通天箓托付",
+          "E22"
+        ],
+        [
+          "杨烈",
+          "许新",
+          "绵山战友／同门",
+          "E16"
+        ],
+        [
+          "徐翔",
+          "徐三",
+          "父子",
+          "E37"
+        ],
+        [
+          "徐翔",
+          "徐四",
+          "父子",
+          "E38"
+        ],
+        [
+          "冯宝宝",
+          "徐三",
+          "临时工／上级",
+          "E27"
+        ],
+        [
+          "冯宝宝",
+          "徐四",
+          "临时工／上级／授艺",
+          "E03"
+        ],
+        [
+          "张楚岚",
+          "徐三",
+          "上下级",
+          "E03"
+        ],
+        [
+          "张楚岚",
+          "徐四",
+          "上下级／搭档",
+          "E03"
+        ],
+        [
+          "徐三",
+          "徐四",
+          "兄弟",
+          "E37"
+        ],
+        [
+          "无根生",
+          "梁挺",
+          "允诺助其完成心愿／追随两年",
+          "E35"
+        ],
+        [
+          "梁挺",
+          "许新",
+          "绵山战友",
+          "E16"
+        ],
+        [
+          "梁挺",
+          "董昌",
+          "绵山战友",
+          "E16"
+        ],
+        [
+          "无根生",
+          "莫名居士",
+          "剃度守关",
+          "E35"
+        ],
+        [
+          "赵老板",
+          "许新",
+          "委托斩首比壑山头目",
+          "E16"
+        ],
+        [
+          "赵老板",
+          "杨烈",
+          "委托唐门抗战",
+          "E16"
+        ],
+        [
+          "苏赫巴兽",
+          "哈日查盖",
+          "父子",
+          "E40"
+        ],
+        [
+          "王也",
+          "云龙",
+          "师徒",
+          "E46"
+        ],
+        [
+          "张怀义",
+          "杨烈",
+          "2003年同归于尽",
+          "E29"
+        ],
+        [
+          "曲彤",
+          "端木瑛",
+          "疑似关联",
+          "E47"
+        ],
+        [
+          "廖忠",
+          "陈朵",
+          "申请其接任临时工",
+          "E48"
+        ],
+        [
+          "左若童",
+          "陆瑾",
+          "师徒",
+          "E00"
+        ],
+        [
+          "左若童",
+          "李慕玄",
+          "试炼与授业（未正式收徒）",
+          "E50"
+        ],
+        [
+          "左若童",
+          "无根生",
+          "论道／一战致道心崩塌",
+          "E50"
+        ],
+        [
+          "无根生",
+          "李慕玄",
+          "引其闯三一门／寻道",
+          "E50"
+        ],
+        [
+          "似冲",
+          "澄真",
+          "三一门同门",
+          "E51"
+        ],
+        [
+          "陆瑾",
+          "似冲",
+          "师兄弟",
+          "E51"
+        ],
+        [
+          "陆瑾",
+          "澄真",
+          "师兄弟",
+          "E51"
+        ],
+        [
+          "陆瑾",
+          "苑金贵",
+          "杀父之仇牵连",
+          "E51"
+        ],
+        [
+          "苑陶",
+          "陆瑾",
+          "杀父之仇",
+          "E51"
+        ],
+        [
+          "郑子布",
+          "陆瑾",
+          "挚友／劝其只杀无根生",
+          "E51"
+        ],
+        [
+          "张静清",
+          "无根生",
+          "调停／约不上龙虎山",
+          "E51"
+        ],
+        [
+          "刘渭",
+          "陆瑾",
+          "受托追查无根生",
+          "E51"
+        ],
+        [
+          "刘得水",
+          "陆瑾",
+          "少年同门／一招打哭",
+          "E51"
+        ],
+        [
+          "王震球",
+          "陆玲珑",
+          "治愈恶病",
+          "E56"
+        ],
+        [
+          "高二壮",
+          "高廉",
+          "父女",
+          "E56"
+        ],
+        [
+          "高二壮",
+          "刘师兄",
+          "救命／守住阳神",
+          "E56"
+        ],
+        [
+          "任菲",
+          "张予德",
+          "上下级／引荐临时工",
+          "E58"
+        ],
+        [
+          "徐翔",
+          "张予德",
+          "受托照看张楚岚／引荐临时工",
+          "E58"
+        ],
+        [
+          "张予德",
+          "张楚岚",
+          "父子（相认）",
+          "E58"
+        ],
+        [
+          "张楚岚",
+          "张灵玉",
+          "聘入哪都通",
+          "E53"
+        ],
+        [
+          "张楚岚",
+          "马仙洪",
+          "暗堡策反",
+          "E53"
+        ],
+        [
+          "曲彤",
+          "柴言",
+          "双全手控制",
+          "E53"
+        ],
+        [
+          "曲彤",
+          "萧霄",
+          "双全手控制",
+          "E53"
+        ],
+        [
+          "曲彤",
+          "姜流",
+          "双全手控制",
+          "E53"
+        ],
+        [
+          "曲彤",
+          "王国平",
+          "六库仙贼／眷属",
+          "E54"
+        ],
+        [
+          "曲彤",
+          "阮丰",
+          "六库仙贼／改造为眷属",
+          "E54"
+        ],
+        [
+          "曲彤",
+          "毕游龙",
+          "收服／依附",
+          "E56"
+        ],
+        [
+          "曲彤",
+          "刘梅",
+          "母女／使命传承",
+          "E56"
+        ],
+        [
+          "端木瑛",
+          "刘梅",
+          "托付「续行其志」",
+          "E56"
+        ],
+        [
+          "李慕玄",
+          "纳森王",
+          "外祖孙",
+          "E54"
+        ],
+        [
+          "张楚岚",
+          "李慕玄",
+          "追访三一门往事",
+          "E54"
+        ],
+        [
+          "纳森王",
+          "以利亚",
+          "纳森王与九卫",
+          "E54"
+        ],
+        [
+          "纳森王",
+          "倒吊",
+          "纳森岛对抗／合作",
+          "E54"
+        ],
+        [
+          "纳森王",
+          "罗恩",
+          "神树之争／敌对",
+          "E54"
+        ],
+        [
+          "倒吊",
+          "罗恩",
+          "贝希摩斯与乐园博弈",
+          "E54"
+        ],
+        [
+          "巴伦",
+          "王国平",
+          "六库仙贼对决",
+          "E57"
+        ],
+        [
+          "吕良",
+          "吕欢",
+          "兄妹／双全手真相",
+          "E55"
+        ],
+        [
+          "吕良",
+          "吕慈",
+          "曾孙／令其向端木瑛磕头",
+          "E55"
+        ],
+        [
+          "吕良",
+          "端木瑛",
+          "继承其记忆与完整双全手",
+          "E55"
+        ],
+        [
+          "赵方旭",
+          "吕良",
+          "监控与庇护",
+          "E55"
+        ],
+        [
+          "唐妙兴",
+          "许新",
+          "传位／唐门新生",
+          "E09"
+        ],
+        [
+          "曲彤",
+          "王也",
+          "擤气轰出灵魂／扣留肉身",
+          "E59"
+        ],
+        [
+          "曲彤",
+          "冯宝宝",
+          "欲令其入修身炉",
+          "E59"
+        ],
+        [
+          "张予德",
+          "毕游龙",
+          "一击重创",
+          "E58"
+        ],
+        [
+          "陆瑾",
+          "诸葛青",
+          "心魔四人组",
+          "E57"
+        ],
+        [
+          "吕慈",
+          "诸葛青",
+          "心魔四人组",
+          "E57"
+        ],
+        [
+          "肖自在",
+          "诸葛青",
+          "心魔四人组",
+          "E57"
+        ],
+        [
+          "王也",
+          "曲彤",
+          "王三态／乱金柝对决",
+          "E57"
+        ]
+      ]
+    }
+  };
+
+  // 人物分述：同一事件中各人物各自的经历，年表单元格只展示当前人物对应的一段
+  const PERSON_NOTES = {
+    "E00": {
+      "李慕玄": "投身三一门，两个月后到山下书院学习；后因对试炼不满转投全性王耀祖。",
+      "陆瑾": "约于此时拜入三一门左若童门下（具体入门年份未见明确记载），后成为三一门弟子。"
+    },
+    "E11": {
+      "张之维": "出生于龙虎山，后来成为天师府第六十五代天师，人称「一绝顶」。",
+      "无根生": "出生于陕西蓝田，被冯道士收养，取名冯曜，日后接掌全性。"
+    },
+    "E12": {
+      "陆瑾": "出生于陆家，后拜入三一门左若童门下，人称「一生无暇」，位列十佬。"
+    },
+    "E13": {
+      "张之维": "陆家寿宴上参与年轻一辈比武，一巴掌打哭陆瑾。",
+      "陆瑾": "陆家寿宴上比武时被张之维一巴掌打哭。",
+      "李慕玄": "同年学得「倒转八方」（人磁）。"
+    },
+    "E14": {
+      "李慕玄": "随全性王耀祖学艺，后于1928年学得「倒转八方」。",
+      "王耀祖": "收李慕玄为弟子，带其学艺。"
+    },
+    "E15": {
+      "张怀义": "首次与师兄张之维切磋落败，此事成为其日后修习与逃亡生涯的伏笔。",
+      "张之维": "与师弟张怀义切磋并取胜。",
+      "张静清": "在龙虎山见证张怀义与张之维切磋。"
+    },
+    "E16": {
+      "许新": "随唐门执行赵老板委托，斩首比壑山忍者头目；绵山一战伤亡惨重，再遇无根生，10月参与透天窟窿10v10决斗。",
+      "董昌": "与许新同赴绵山之战，再遇无根生，10月参与透天窟窿10v10决斗。",
+      "杨烈": "随唐门出战绵山，是「十去三归」的幸存者之一。",
+      "无根生": "与梁挺来到绵山战场，与许新、董昌再遇。",
+      "梁挺": "允诺助无根生完成心愿后随行两年，绵山之战中身死。",
+      "赵老板": "6月委托唐门斩首比壑山忍者头目。"
+    },
+    "E17": {
+      "许新": "与董昌第三次遇到无根生，三十六贼结义的线索逐渐汇聚。",
+      "董昌": "与许新第三次遇到无根生。",
+      "张怀义": "偶遇无根生，三十六贼结义的线索逐渐汇聚。",
+      "无根生": "先后与许新、董昌及张怀义相遇，结义线索渐明。"
+    },
+    "E18": {
+      "无根生": "陪李慕玄易容闯三一门，与左若童交手并助其突破逆生三重，间接导致左若童仙逝；此后性情大变。",
+      "李慕玄": "恳请并随无根生闯三一门，间接导致左若童仙逝，避祸海外（纳森岛），人称「全性恶童」；后在三一门篇回忆往事。",
+      "左若童": "与无根生交手，借神明灵突破逆生三重却发现仍不能通天，道心崩塌不久仙逝。",
+      "陆瑾": "因左若童仙逝与全性结下血海深仇，此后立志为师报仇。"
+    },
+    "E01": {
+      "无根生": "邀三十五名旧识齐聚二十四节气谷结义，为三十六贼带头人（排行第四）；名单泄露后引发甲申之乱。",
+      "张怀义": "参与三十六贼结义并悟出八奇技「炁体源流」，名单泄露后遭各门派追杀，自此流亡。",
+      "端木瑛": "参与结义并悟出八奇技「双全手」，事后返家探望亲人。",
+      "周圣": "参与结义并悟出八奇技「风后奇门」，事后将秘籍交予武当同门。",
+      "风天养": "参与结义并悟出八奇技「拘灵遣将」，事后被王家擒获。",
+      "郑子布": "参与结义并悟出八奇技「通天箓」，事后遭抓捕折磨。",
+      "谷畸亭": "参与结义并悟出八奇技「大罗洞观」，事后被术字门围攻。",
+      "阮丰": "参与结义并悟出八奇技「六库仙贼」，甲申之乱后远走修行。",
+      "马本在": "参与结义并悟出八奇技「神机百炼」，甲申之乱中携家人逃亡。",
+      "许新": "参与结义，名单泄露后拒绝背叛结义兄弟，后继任唐门门长。",
+      "董昌": "参与结义，名单泄露后拒绝背叛结义兄弟，选择被门派处决。"
+    },
+    "E19": {
+      "陆瑾": "率三一门仅剩门人围杀无根生为师报仇，身受重伤，三一门自此绝户。",
+      "无根生": "遭陆瑾率众围杀，重伤后下落不明。"
+    },
+    "E20": {
+      "冯宝宝": "1944年夏苏醒于四川山洞，失去此前记忆，被徐翔父母捡回收养并取名「阿无」（时间线与甲申之乱或有冲突，待后续勘误）。",
+      "徐翔": "儿时父母在四川捡回失忆的冯宝宝，此后长期陪伴并帮她寻访身世。"
+    },
+    "E21": {
+      "周圣": "将风后奇门秘籍交予武当同门后销声匿迹。",
+      "周蒙": "作为周圣之弟与武当同门，甲申之乱后成为武当当家人、旧事知情人。",
+      "谷畸亭": "被术字门胡图围攻时凭空消失，此后下落不明。",
+      "胡图": "率亲信围攻谷畸亭，目睹其凭空消失后逐渐神志失常。",
+      "风天养": "被王家擒获，交出拘灵遣将与八奇技情报，发誓不传完整版予风家。",
+      "王蔼": "由王家作保擒获风天养，换取完整版拘灵遣将传承。"
+    },
+    "E22": {
+      "郑子布": "悟出通天箓后被抓捕折磨，临死前逃出并将通天箓托付给挚友陆瑾。",
+      "陆瑾": "受挚友郑子布临终托付，得承通天箓。"
+    },
+    "E23": {
+      "端木瑛": "返家探望亲人时被吕慈三兄弟捕获，被迫留在吕家村，其血脉与双全手成为明魂术源头。",
+      "吕慈": "与两位兄长捕获端木瑛，以血脉与修身炉之名将双全手化为吕家「明魂术」。"
+    },
+    "E24": {
+      "张之维": "与田晋中下山寻找张怀义，未能寻回师弟。",
+      "田晋中": "为保守师弟张怀义下落被废去四肢，数十年守口如瓶。",
+      "张怀义": "继续流亡，化名张锡林。"
+    },
+    "E25": {
+      "冯宝宝": "反杀杀害徐翔父亲的山贼，随后被徐母赶出村子、遗弃山林，此后长期流浪寻找家人。",
+      "徐翔": "父亲被山贼杀害；冯宝宝因显露身手被母亲赶出村子，此后仍惦念她。"
+    },
+    "E26": {
+      "张之维": "继任龙虎山天师府第六十五代天师，道号「天通道人」，位列十佬。",
+      "张静清": "坐化，传位张之维。"
+    },
+    "E27": {
+      "赵方旭": "筹备组建哪都通并邀徐翔加入，推动临时工制度。",
+      "徐翔": "应赵方旭之邀加入哪都通，救出被人贩子拐卖的冯宝宝。",
+      "冯宝宝": "被徐翔救回，成为哪都通首位「临时工」，临时工制度由此开始。"
+    },
+    "E28": {
+      "巴伦": "在干城章嘉峰救援行动中失联，偶遇阮丰，因坚持不吃人获传六库仙贼。",
+      "阮丰": "在干城章嘉峰偶遇巴伦，因巴伦坚持不吃人而将六库仙贼传予他。"
+    },
+    "E29": {
+      "张怀义": "与各派甲申遗老厮杀，最终与唐门门长杨烈同归于尽；临终托孤冯宝宝，嘱将炁体源流线索交给张楚岚。",
+      "杨烈": "作为唐门门长与张怀义交手，最终同归于尽。",
+      "冯宝宝": "在场受托，从此暗中守护张楚岚。",
+      "张予德": "张怀义死后不久离家失踪。",
+      "张楚岚": "父亲张予德失踪后被送入福利院。"
+    },
+    "E30": {
+      "陈朵": "作为药仙会唯一幸存的「蛊身圣童」被公司救出，交给廖忠负责。",
+      "廖忠": "参与清剿药仙会，负责照料被救出的陈朵。",
+      "老孟": "与廖忠一同清剿药仙会，救出陈朵。",
+      "赵方旭": "主导哪都通消灭药仙会的行动。"
+    },
+    "E31": {
+      "龚庆": "以全性代掌门身份潜入龙虎山，化身田晋中身边的「小羽子」逐步取得信任，套取甲申之乱秘辛。",
+      "田晋中": "信任身边的「阿庆」，数十年守口如瓶的秘密面临被套取。",
+      "毕渊": "龚庆之师、鬼门针传人，与龚庆潜入龙虎山所用手段一脉相关。"
+    },
+    "E32": {
+      "吕欢": "觉醒双全手后惨死，成为吕家生变与吕良出走的导火索。",
+      "吕良": "被认定为杀害吕欢的凶手，遭追杀后逃离吕家并加入全性。",
+      "吕恭": "因吕欢之死怨恨吕良。",
+      "吕慈": "主持吕家对吕良的清算，逼其出走。"
+    },
+    "E02": {
+      "张楚岚": "祖父张锡林（张怀义）遗体被全性盗挖，各路异人找上门，被冯宝宝带走，正式踏入异人世界。",
+      "冯宝宝": "现身保护张楚岚并将他带走，揭开炁体源流之谜。",
+      "徐三": "哪都通华北分部人员，介入张楚岚与全性的风波。",
+      "徐四": "哪都通华北分部人员，介入并着手招揽张楚岚。",
+      "柳妍妍": "全性新人，受吕良指使盗挖张怀义遗体并找上张楚岚。"
+    },
+    "E03": {
+      "张楚岚": "被徐三徐四招揽成为哪都通员工／临时工助理，与冯宝宝搭档并暗中追查祖父与冯宝宝来历。",
+      "冯宝宝": "与张楚岚搭档执行哪都通任务。",
+      "徐三": "招揽张楚岚进入哪都通华北分部。",
+      "徐四": "直接负责张楚岚与冯宝宝的任务安排，并教冯宝宝「阿威十八式」。",
+      "赵方旭": "作为哪都通董事长，统筹临时工体系与张楚岚一事的走向。"
+    },
+    "E04": {
+      "张楚岚": "参赛角逐天师之位，与张灵玉交手显露炁体源流端倪，最终放弃继承天师之位。",
+      "张灵玉": "代表天师府出战罗天大醮，与张楚岚交手。",
+      "王也": "以风后奇门击败诸葛青，声名大噪。",
+      "诸葛青": "在罗天大醮上交手败于王也的风后奇门。",
+      "陆玲珑": "随陆家赴龙虎山，在罗天大醮登场。",
+      "张之维": "主持罗天大醮，角逐天师之位与通天箓传承。",
+      "陆瑾": "携陆家后辈出席罗天大醮，并牵涉通天箓传承事宜。",
+      "风正豪": "率天下会赴会，看好张楚岚。",
+      "风星潼": "代表天下会参赛，展示拘灵遣将。",
+      "风莎燕": "随天下会出席罗天大醮。",
+      "王蔼": "王家十佬出席罗天大醮，关注通天箓与八奇技线索。"
+    },
+    "E05": {
+      "张之维": "因田晋中被杀暴怒，孤身下山扫平全性精锐，龚庆伏诛，全性损失惨重。",
+      "田晋中": "被潜入龙虎山的龚庆杀害，其记忆带出甲申旧事一角。",
+      "龚庆": "攻山并杀害田晋中、道出甲申旧事，后死于张之维之手。",
+      "夏柳青": "参与全性攻山，事后隐匿保身。",
+      "吕良": "参与全性攻山，后将田晋中与张怀义的记忆交给张楚岚。",
+      "张楚岚": "卷入全性攻山，随后获得田晋中记忆相关线索。",
+      "冯宝宝": "随张楚岚卷入全性攻山事件。",
+      "夏禾": "作为全性四张狂之一参与攻山行动。",
+      "丁嶋安": "参与全性攻山，与老天师交手受挫但未死。"
+    },
+    "E06": {
+      "王也": "因风后奇门与甲申旧事被王家、术字门等势力盯上，与诸葛青交手后和解。",
+      "诸葛青": "与王也交手后和解，坦承心结。",
+      "张楚岚": "借机向王也等人追问八奇技详情。",
+      "陈金魁": "痴迷风后奇门，屡次向王也拜师未果。",
+      "王蔼": "与陈金魁等向王也施压，追问风后奇门与甲申旧事。",
+      "王并": "随王家介入对王也的施压，后与风星潼交手占优。",
+      "周蒙": "作为武当当家人关注王也与风后奇门引发的风波。",
+      "云龙": "王也之师，在武当一脉中照看王也。"
+    },
+    "E07": {
+      "张楚岚": "随队清剿碧游村，毁掉修身炉，见证陈朵最后的选择。",
+      "冯宝宝": "参与碧游村清剿行动。",
+      "王也": "参与碧游村一役，协助应对修身炉与马仙洪。",
+      "诸葛青": "在碧游村一役中悟出三昧真火。",
+      "马仙洪": "以修身炉与「如花」收容异人，触及人口红线遭清剿，战后被曲彤劫走。",
+      "陈朵": "出走碧游村，最终在众人陪伴下获得最后的选择后毒发身亡。",
+      "廖忠": "不忍亲手处决叛逃的陈朵，最终中蛊身亡。",
+      "老孟": "参与清剿，理解陈朵的选择并陪她走完最后一程。",
+      "肖自在": "作为哪都通华东临时工参与清剿碧游村。",
+      "张予德": "作为哪都通临时工参与碧游村行动。",
+      "王震球": "作为哪都通临时工参与碧游村行动。",
+      "张灵玉": "随哪都通华北方面参与碧游村一役。",
+      "曲彤": "幕后推动修身炉一事，战后劫走马仙洪。"
+    },
+    "E09": {
+      "张楚岚": "赴唐门听许新揭示甲申旧事，进一步逼近真相。",
+      "冯宝宝": "随张楚岚赴唐门，参与旧案查证。",
+      "许新": "继任唐门门长，揭示三十六贼结义、绵山之战与张怀义死于丹噬的旧事。",
+      "杨烈": "以唐门门人身份见证并讲述绵山旧事。",
+      "张怀义": "回忆中压制不住唐门「丹噬」，请冯宝宝了结自己并托孤。",
+      "董昌": "回忆中与许新、绵山之战及三十六贼旧案相连。"
+    },
+    "E10": {
+      "张楚岚": "一行人赴秦岭山谷寻访无根生的宝藏，随后随队前往纳森岛，接触外国异人势力。",
+      "冯宝宝": "参与秦岭寻宝，逼近自身身世线索；后参与纳森岛篇行动。",
+      "吕良": "随行参与秦岭山谷事件。",
+      "王也": "参与秦岭一行，协助探查无根生旧事。",
+      "梅金凤": "引领张楚岚与冯宝宝前往秦岭无根生藏宝地。",
+      "夏柳青": "随梅金凤及吕良一方参与秦岭事件。",
+      "曲彤": "曜星社暗线浮出水面，操盘秦岭寻宝。",
+      "巴伦": "在纳森岛篇中被牵出与阮丰及六库仙贼的旧事。",
+      "阮丰": "在纳森岛篇中被牵出甲申旧事与六库仙贼。"
+    },
+    "E08": {
+      "吕良": "以双全手对吕家动手，揭开明魂术来历；与张楚岚合作，并为冯宝宝修补残缺记忆。",
+      "吕恭": "因吕欢之死率吕家高手针对吕良，与其彻底反目。",
+      "吕慈": "吕家一脉的记忆终被抹去，家族秘辛被揭开。",
+      "吕欢": "回忆中觉醒双全手后惨死，是吕家生变的源头。",
+      "张楚岚": "与吕良合作逼近冯宝宝身世与甲申真相；受命担任公司对八奇技小分队队长。",
+      "冯宝宝": "由吕良修补残缺记忆，身世线索进一步显现。",
+      "王并": "在吕家村篇中与吕良发生冲突。",
+      "曲彤": "幕后牵动双全手与吕家动荡。"
+    },
+    "E33": {
+      "梁挺": "约在1910～1920年间屠灭师门，具体时间不明；1938年得无根生允诺助其完成心愿。"
+    },
+    "E34": {
+      "无根生": "首次出现并加入全性，初遇唐门许新、董昌。",
+      "许新": "随董昌初遇刚加入全性的无根生。",
+      "董昌": "与许新一同初遇无根生。"
+    },
+    "E35": {
+      "无根生": "剃度帮全性恶人莫名居士守关；同年允诺助梁挺完成心愿，梁挺自此跟随两年。",
+      "莫名居士": "全性恶人，得无根生剃度守关，开悟后被王家带走（王家为势力，具体人物未载）。",
+      "梁挺": "得无根生允诺助其完成心愿，从此跟随无根生两年之久。"
+    },
+    "E36": {
+      "巴伦": "出生于1960年，本名巴伦·格里尔斯。"
+    },
+    "E37": {
+      "徐三": "出生于1980年，后与弟徐四同任哪都通华北分部干部，擅念动力、行事古板。"
+    },
+    "E38": {
+      "徐四": "出生于1983年，后直接负责张楚岚与冯宝宝，并教冯宝宝「阿威十八式」。"
+    },
+    "E39": {
+      "王也": "出生于1989年，后为中海集团三少爷。"
+    },
+    "E40": {
+      "张灵玉": "出生于1990年。",
+      "诸葛青": "出生于1990年。",
+      "苏赫巴兽": "1990年遇到哈日查盖的母亲，后育有哈日查盖。"
+    },
+    "E41": {
+      "张楚岚": "出生于1996年，张怀义之孙、张予德之子。"
+    },
+    "E42": {
+      "吕良": "出生于1997年，吕慈曾孙。"
+    },
+    "E43": {
+      "陆玲珑": "出生于1998年，陆瑾孙女。"
+    },
+    "E44": {
+      "陆玲珑": "婴儿时期亲眼目睹母亲遇害，由此产生自毁倾向。"
+    },
+    "E45": {
+      "王也": "考上清华大学。"
+    },
+    "E46": {
+      "王也": "正式拜入武当门下，师从云龙道长。",
+      "云龙": "收王也入武当门下，成为其师父。"
+    },
+    "E47": {
+      "曲彤": "成立曜星社并任社长，疑似与端木瑛有关。",
+      "端木瑛": "被指与曜星社社长曲彤疑似有关（编年史标注为疑似）。"
+    },
+    "E48": {
+      "廖忠": "申请让陈朵成为下一任哪都通临时工。",
+      "陈朵": "被廖忠申请接任下一任临时工。"
+    },
+    "E50": {
+      "无根生": "为帮李慕玄寻道易容入门，本欲避战，终以神明灵将逆生三重还原为初始之炁。",
+      "李慕玄": "随无根生伪装成三一门弟子，左若童早已识破却未拆穿，仍授门规。",
+      "左若童": "识破二人身份仍强行求战，以神明灵突破逆生三重后发现无法羽化，道心崩塌，留下「不必报仇、不能报仇、无仇可报」遗训后坐化。",
+      "陆瑾": "以入门弟子身份旁观师父与无根生之战，日后执念「杀无根生」由此而起。",
+      "似冲": "左若童师弟，劝阻师父公开逆生三重真相，未果。",
+      "澄真": "三一门弟子，追随似冲，不遵左若童遗训，主张向无根生讨还血债。"
+    },
+    "E51": {
+      "陆瑾": "率三一门残部向全性复仇，杀苑金贵，听郑子布劝诫却已停不下来，最终独存。",
+      "似冲": "不遵遗训逼问无根生，死于冲突，成为三一门与全性血战导火索。",
+      "澄真": "与似冲一同逼问无根生并遇害，激起门内复仇。",
+      "无根生": "被三一门追杀，于龙虎山与张静清达成不再上山的约定。",
+      "郑子布": "以上清挚友身份劝陆瑾「只杀无根生，别再招惹其他全性」，力主保全三一门。",
+      "张静清": "念及与左若童旧谊出面调停，因三一门不肯说明原委而难以主持公道。",
+      "张之维": "随天师府参与龙虎山对峙，为双方作保。",
+      "苑金贵": "因与李慕玄交好被三一门逼问，拒不供出下落，被陆瑾所杀。",
+      "苑陶": "目睹父亲苑金贵被陆瑾所杀，日后加入全性，与陆瑾结下死仇。",
+      "刘渭": "受陆瑾之托追查无根生下落，奔波无果，后为江湖小栈掌柜。"
+    },
+    "E52": {
+      "张楚岚": "取得三十六贼名单后组队入谷，抢先抵达藏宝处，拍下与冯宝宝相似的照片后以雷法毁去。",
+      "冯宝宝": "以「一手指天、一手指地」的姿态解开「何为人」 core 谜题，身世与无根生的关联进一步坐实。",
+      "王震球": "随队入谷，好奇重、多方试探，暗中留意冯宝宝异常。",
+      "夏柳青": "随梅金凤同行，参与秦岭山谷探查。",
+      "梅金凤": "引领众人进入二十四节气谷，认出谷中猴子与无根生旧事，察觉冯宝宝酷似无根生。",
+      "巴伦": "以六库仙贼随队同行，协助应对谷中异人与外国势力。",
+      "陆瑾": "此前将三十六贼名单交予张楚岚，并暗中命陆琳、陆玲珑跟踪其调查。",
+      "曲彤": "抢先搬空谷中无根生藏品，故意留下幼年照片引蛇出洞，曜星社暗线浮出水面。"
+    },
+    "E53": {
+      "张楚岚": "策划暗堡设局策反马仙洪，遭截杀时体内神明灵觉醒，瓦解柴言与萧霄的异能。",
+      "冯宝宝": "以望炁认出被双全手改容的马仙洪，参与暗堡守候与截杀应战。",
+      "张灵玉": "被张楚岚聘入哪都通，参与暗堡行动并劝柴言、萧霄束手就擒。",
+      "马仙洪": "被曲彤以双全手改易容貌声音，现身暗堡与张楚岚长谈，留下可随时联络的法器。",
+      "曲彤": "幕后操控马仙洪，并派柴言等三名受控上根器截杀张楚岚。",
+      "柴言": "受双全手控制奉命击杀张楚岚，异能被神明灵瓦解后杀死萧霄并自尽。",
+      "萧霄": "受双全手控制参与截杀，以擤气轰出张楚岚灵魂，终被柴言所杀。",
+      "姜流": "受双全手控制欲自爆杀张楚岚，异能被张楚岚体内另一意识破坏，后被柴言撕碎。",
+      "陆玲珑": "与陆琳暗中跟踪张楚岚，加入暗堡混战援手。",
+      "陆琳": "与陆玲珑暗中随行，参与抵御曲彤派来的截杀者。",
+      "赵方旭": "与张楚岚联合演戏布局暗堡，并决定针对八奇技相关人士成立小分队。"
+    },
+    "E54": {
+      "张楚岚": "率队登岛寻访三十六贼阮丰与李慕玄，周旋于纳森王、贝希摩斯与公司观察团之间。",
+      "冯宝宝": "随队登岛，参与纳森岛多方冲突与撤离。",
+      "陆玲珑": "在岛上染「恶病」化为血魔形态，后由王震球治愈，个性与韧劲凸显。",
+      "陆琳": "随陆家兄妹登岛，协助张楚岚一行应对岛上势力。",
+      "张灵玉": "参与登岛行动，与那如虎、丁嶋安等一同应对贝希摩斯与乐园。",
+      "诸葛青": "随公司观察团赴岛接应国人，与王也等保持联络。",
+      "巴伦": "在岛上与阮丰以六库仙贼对峙，并回忆当年干城章嘉峰相遇旧事。",
+      "张予德": "以「黑管」身份随队登岛，隐藏真实身份参与纳森岛战局。",
+      "阮丰": "隐居纳森岛，与王国平相交并传其六库仙贼；后被曲彤的人带走，接受蓝手改造成为眷属。",
+      "李慕玄": "隐居纳森岛多年，为纳森王外公；随张楚岚一行离岛，开口讲述三一门覆灭往事。",
+      "高二壮": "以阳神形态远程参战，以一人之力击碎贝希摩斯数百「猎手」，成为撤离关键。",
+      "纳森王": "统领纳森九卫与神民，借各方势力博弈削弱贝希摩斯；神树被炸后文明覆灭。",
+      "以利亚": "纳森九卫之一，曾赴二十四节谷打探情报，岛上负责与各方交涉。",
+      "倒吊": "乐园首领，SP1幸存者，击败英雄肖恩，与纳森王、贝希摩斯多方周旋。",
+      "罗恩": "贝希摩斯纳森岛行动主导者，强权施压后被鬣狗挟持反水。",
+      "曲彤": "借王国平与岛上暗线盯上阮丰，事后将阮丰带走改造，并持续追查冯宝宝身世。",
+      "王国平": "受曲彤指派接近阮丰，习得六库仙贼，后在魔迂宫与巴伦对决。",
+      "丁嶋安": "作为雇佣兵登岛，最先杀进集市，与倒吊等交手。"
+    },
+    "E55": {
+      "吕良": "约吕慈单独相见，令其向端木瑛磕头，展示红手治好吕慈双臂；完整继承双全手与端木瑛记忆后，清除全族明魂术、火化端木瑛遗体，自请火化未果，被公司植入定位器监控。",
+      "吕慈": "为保族人向吕良下跪，得知端木瑛在血脉中埋入记忆的真相，向端木瑛认错，脱下大褂改穿现代服饰并专职看管吕良。",
+      "吕恭": "吕良之兄，在吕家清算中目睹弟弟背下一切，立场随之变化。",
+      "吕欢": "吕家第一个觉醒完整双全手（红手）者，读到端木瑛记忆后试图消除吕慈对双全手的贪念，失败后自杀，背负「杀妹」冤名。",
+      "端木瑛": "回忆中1944年为吕慈兄弟所擒，将双全手由后天改为先天并删去自身心法记忆，又在血脉中混入自己的记忆作为后手，最终拒绝自救而亡。",
+      "张楚岚": "关注吕家变局与双全手真相，并由此逼近冯宝宝身世线索。",
+      "高廉": "公司东北大区负责人，带人震慑全性，护吕家脱身。",
+      "涂君房": "长期跟随吕良观察其三尸变化，见证吕良斩嗔念。",
+      "赵方旭": "与吕良谈判，决定不处决吕良、改为监控，并对吕家实施保护与关注。",
+      "陆瑾": "旁听赵方旭说明八奇技相关安排，与吕慈敌意互怼又相互护送。"
+    },
+    "E56": {
+      "曲彤": "派受控者炸毁二壮生命舱，主动赴公司谈判自曝真名赵童童，坦言为刘梅所培养的执行者，手握四门八奇技，提出八奇技对决并埋下限时炸弹。",
+      "赵方旭": "主持公司会议分析敌情，识破曲彤「傀儡却甘愿」的本质，批准张楚岚以个人名义摇人应战。",
+      "张楚岚": "复盘曲彤行动逻辑，答应以个人名义应战，并逐一联络王也、张灵玉、陆家与临时工等帮手。",
+      "王也": "参与公司商议，随后表态参战，称不能让曲彤一伙渗透到身边。",
+      "张灵玉": "率先表态参战，无法容忍曲彤的所作所为。",
+      "高二壮": "生命舱被曲彤控制的小胡引爆炸毁，肉身尽毁，仅余阳神游荡。",
+      "高廉": "痛失女儿二壮，追查亲信小胡异常，公司东北大区由此全面绷紧。",
+      "刘师兄": "在二壮肉身被毁之际出手救住其阳神，使灵魂不散；后在点将名单中受赵总之命协助。",
+      "王震球": "此前处理名录事件时吸收陆玲珑身上恶病，为其彻底治愈；收到张楚岚邀约但因故未能赶赴魔迂宫。",
+      "陆玲珑": "纳森岛所染恶病由王震球治愈，向张楚岚表明心意并支持陆瑾参战。",
+      "毕游龙": "公司董事，因卧底身份对公司的信任动摇，被曲彤重塑信任后依附于她。",
+      "刘梅": "端木瑛托付「续行其志」之人，生下赵童童并培养其完成使命。",
+      "端木瑛": "心灰意冷后不再离开吕家，将甲申旧局托付刘梅，成为曲彤行动的源头。"
+    },
+    "E57": {
+      "曲彤": "启动魔迂宫匹配机制，安排十六名眷属分头迎战，揭示八奇技源自无根生收集的古代秘法，并亲自迎战王也。",
+      "王也": "以风后奇门「王三态」绕过匹配机制直奔曲彤，外展奇门失效后改内定中宫，以巽字法术周旋，终被擤气与红蓝手封住行气。",
+      "陆瑾": "心魔四人组之一，执念「悔恨」被魔咒引动，将诸葛青错认为无根生。",
+      "吕慈": "心魔四人组之一，执念「偏执」被魔咒引动，将诸葛青错认为端木瑛。",
+      "肖自在": "心魔四人组之一，执念「淫欲」被魔咒引动，与陆瑾、吕慈、诸葛青混战。",
+      "诸葛青": "心魔四人组之一，预先把「嫉妒」分身置于内景，成为唯一不受他化自在天魔咒者，以三昧真火应对。",
+      "张灵玉": "与陆琳、陆玲珑一组，对阵眷属魏亮操控的数十人偶。",
+      "陆琳": "与张灵玉、陆玲珑同组应战魔迂宫眷属。",
+      "陆玲珑": "与张灵玉、陆琳同组应战魔迂宫眷属。",
+      "巴伦": "与王国平以六库仙贼对决「换命式」打法。",
+      "那如虎": "对阵眷属陶山公，当场复刻其通臂金刚；并在外界协助硬打魔迂宫。",
+      "丁嶋安": "对阵双全手改造的药人，并参与魔迂宫外层战局。",
+      "风莎燕": "与贾正亮对阵余小赢，以「宇宙迷」空间转移破局。",
+      "贾正亮": "与风莎燕搭档，对阵神机百炼兼点穴的余小赢。",
+      "仇让": "携鎏金如意与袁师笑同组参战。",
+      "袁师笑": "与仇让同组进入魔迂宫，对阵袁娜。",
+      "王国平": "作为曲彤眷属，在魔迂宫与巴伦展开六库仙贼内战。",
+      "单固贤": "曲彤眷属，以拘灵遣将迎战单士童、凌霄炎，落败。",
+      "余小赢": "曲彤眷属，身兼神机百炼与点穴，与风莎燕、贾正亮交手。",
+      "魏亮": "曲彤眷属，以神机百炼操控数十人偶围攻张灵玉一行。",
+      "袁娜": "曲彤眷属，以纸扎与双全手手段对阵仇让、袁师笑。",
+      "王义为": "曲彤眷属，以擤气与「他化自在天魔咒」对战陆瑾、吕慈、肖自在、诸葛青。",
+      "于灿": "曲彤眷属，以剑气与黑管交手。",
+      "洪占一": "曲彤眷属，开局被陆瑾、吕慈、肖自在联手秒掉。",
+      "罗可期": "曲彤眷属，以拘灵遣将迎战黄宁儿。"
+    },
+    "E58": {
+      "张予德": "真身即「黑管」，以炁体源流打穿魔迂宫与儿子相认；回忆当年受张怀义托付由徐翔安排、以假名张继财入职公司当临时工，施展晶体化金光咒与雷法一击重创毕游龙。",
+      "张楚岚": "与父亲相认，得知当年父亲为隐藏身份从未告别；阳雷在父子雷法印证下进阶。",
+      "徐翔": "张怀义死后受其托付照看张楚岚，被张予德堵在家门教训一顿，为其引荐临时工位置以遮掩身份。",
+      "任菲": "接收张予德成为自己麾下临时工，是公司内部极少数知晓或接触其真实身份的人。",
+      "毕游龙": "作为公司董事竟不知黑管真身，对质时被张予德一击重创。",
+      "冯宝宝": "受张怀义死前托付，早年乔装卖小吃暗中保护张楚岚，与张予德旧识。",
+      "曲彤": "识破黑管即张予德，安排毕游龙、徐若宇、刘海川三人拖住他。"
+    },
+    "E59": {
+      "曲彤": "以擤气轰出王也魂魄并扣留肉身，向张楚岚坦白曾想杀他、徐爷亦是其刻意安排，命冯宝宝自行入修身炉「恢复原本的样子」，并放出冯宝宝原型傀儡。",
+      "张楚岚": "赶赴魔迂宫底层直面曲彤，坚决阻止冯宝宝入炉，并与冯宝宝共同迎战神机百炼造物。",
+      "冯宝宝": "面对「恢复原本的样子」一度迟疑，被张楚岚喝止，转而与原型傀儡对峙。",
+      "王也": "在「高端局」中被曲彤以擤气轰出灵魂，魂魄昏迷、肉身被扣，生死未卜。",
+      "张予德": "雷法全开，独力拖住毕游龙、徐若宇、刘海川三人，为张楚岚与冯宝宝争取时间。",
+      "毕游龙": "与徐若宇、刘海川联手围攻张予德，为曲彤争取布局时间。",
+      "徐若宇": "受曲彤指派，参与围堵张予德。",
+      "刘海川": "受曲彤指派，参与围堵张予德。"
+    }
+  };
+  const SEED_SUMMARY = {};
+  for(const r of SCHEMA.events.rows) SEED_SUMMARY[norm(r[0])] = norm(r[6]);
+  function notesText(id){
+    const m = PERSON_NOTES[id];
+    return m ? Object.entries(m).map(([k,v]) => k + "：" + v).join("\n") : "";
+  }
+
+  // v2 快照：用于把 v2 中用户新增/修改过的记录合并进 v3
+  const LEGACY_V2 = {
+    "events": [
+      [
+        "E00",
+        "1913年",
+        "前史·三一门",
+        "三一门",
+        "李慕玄、陆瑾、左若童",
+        "三一门、全性",
+        "李慕玄、陆瑾拜入三一门接受下院考验；李慕玄对掌门左若童的试炼心生不满，后转拜全性王耀祖为师，陆瑾则正式成为三一门弟子。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1913"
+      ],
+      [
+        "E11",
+        "1900年",
+        "前史·出生",
+        "龙虎山、陕西蓝田",
+        "张之维、无根生",
+        "天师府、全性",
+        "张之维出生，后来成为天师府第六十五代天师；无根生（冯曜）出生于陕西蓝田，被冯道士收养，日后接掌全性。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1900"
+      ],
+      [
+        "E12",
+        "1905年",
+        "前史·出生",
+        "陆家",
+        "陆瑾",
+        "陆家",
+        "陆瑾出生，后拜入三一门左若童门下，人称「一生无暇」，位列十佬。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1905"
+      ],
+      [
+        "E13",
+        "1920年",
+        "前史·陆家寿宴",
+        "陆家、龙虎山",
+        "张之维、陆瑾、张怀义、张静清、李慕玄",
+        "天师府、陆家、三一门",
+        "陆家寿宴上年轻一辈比武助兴，天师府高徒张之维一巴掌打哭陆瑾；老天师张静清点破张怀义藏私后亲传其雷法，并赐姓张、提点张之维下山历练。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1920"
+      ],
+      [
+        "E14",
+        "1923年",
+        "前史·师承",
+        "三一门、全性",
+        "李慕玄、王耀祖",
+        "全性、三一门",
+        "李慕玄随全性王耀祖学艺，行走江湖，后来习得「倒转八方」（人磁）。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1923"
+      ],
+      [
+        "E15",
+        "1931年",
+        "前史·切磋",
+        "龙虎山",
+        "张怀义、张之维、张静清",
+        "天师府",
+        "张怀义首次与师兄张之维切磋落败，此事成为其日后修习与逃亡生涯的伏笔。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1931"
+      ],
+      [
+        "E16",
+        "1940年",
+        "锈铁·绵山之战",
+        "绵山、透天窟窿",
+        "许新、董昌、杨烈、无根生、吕慈",
+        "唐门、全性、吕家村",
+        "异人界全面加入抗战，赵老板委托唐门斩首比壑山忍者头目；绵山一战唐门伤亡惨重重创比壑忍，无根生与梁挺亦现身战场，许新、董昌再遇无根生。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1940"
+      ],
+      [
+        "E17",
+        "1941年",
+        "前史·再遇",
+        "唐门、龙虎山",
+        "许新、董昌、张怀义、无根生",
+        "唐门、天师府、全性",
+        "许新、董昌第三次遇到无根生；张怀义亦偶遇无根生，三十六贼结义的线索逐渐汇聚。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1941"
+      ],
+      [
+        "E18",
+        "1943年",
+        "前史·三一门之变",
+        "三一门",
+        "无根生、李慕玄、左若童、陆瑾",
+        "全性、三一门",
+        "无根生陪李慕玄易容闯三一门，与掌门左若童交手并助其突破逆生三重；左若童发现三重仍不能通天，道心崩塌不久仙逝，三一门与全性结下血海深仇。",
+        "一·甲申前史",
+        "核心",
+        "待梳理",
+        "1943"
+      ],
+      [
+        "E01",
+        "1944年",
+        "甲申之乱·三十六贼",
+        "二十四节气谷",
+        "无根生、张怀义、端木瑛、周圣、风天养、郑子布、谷畸亭、阮丰、马本在、许新、董昌",
+        "全性、天师府、各异人门派",
+        "无根生邀三十五名旧识齐聚二十四节气谷结义，名单泄露后各门派联手清理门户；幸存九人再聚并悟出八奇技（炁体源流、双全手、风后奇门、拘灵遣将、六库仙贼、通天箓、大罗洞观、神机百炼），甲申之乱爆发。",
+        "一·甲申前史",
+        "核心",
+        "待梳理",
+        "1944"
+      ],
+      [
+        "E19",
+        "1944年",
+        "甲申之乱·三一门覆灭",
+        "三一门",
+        "陆瑾、无根生",
+        "三一门、全性",
+        "陆瑾率三一门仅剩门人围杀无根生为师报仇，身受重伤，三一门自此绝户，无根生下落不明。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1944"
+      ],
+      [
+        "E20",
+        "1944年",
+        "甲申之乱·宝儿姐苏醒",
+        "四川某山洞",
+        "冯宝宝、徐翔",
+        "待定／哪都通（未成立）",
+        "冯宝宝苏醒于四川某座山洞，失去此前记忆，被徐翔父母捡到带回家中；此后容貌不改，辗转多地。",
+        "一·甲申前史",
+        "核心",
+        "待梳理",
+        "1944"
+      ],
+      [
+        "E21",
+        "1944年",
+        "甲申之乱·八奇技流散",
+        "武当、术字门、王家",
+        "周圣、周蒙、谷畸亭、胡图、风天养、王蔼",
+        "武当、术字门、王家、凉山",
+        "周圣将风后奇门秘籍交予武当同门后销声匿迹；谷畸亭被术字门胡图围攻时凭空消失；风天养被王家擒获，交出拘灵遣将与八奇技情报，发誓不传完整版予风家。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1944"
+      ],
+      [
+        "E22",
+        "1944年",
+        "甲申之乱·通天箓托付",
+        "多地",
+        "郑子布、陆瑾",
+        "散人、陆家",
+        "悟出通天箓的郑子布被抓捕折磨，临死前逃出并将通天箓托付给挚友陆瑾。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1944"
+      ],
+      [
+        "E23",
+        "1945年",
+        "甲申之乱·明魂术源头",
+        "吕家村",
+        "端木瑛、吕慈",
+        "吕家村",
+        "悟出双全手的端木瑛返家探望亲人时被吕慈三兄弟捕获，被迫留在吕家村；吕慈以血脉与修身炉之名将双全手化为吕家「明魂术」，成为吕家世代秘辛。",
+        "一·甲申前史",
+        "核心",
+        "待梳理",
+        "1945"
+      ],
+      [
+        "E24",
+        "1945年",
+        "甲申之乱·田晋中被废",
+        "龙虎山外",
+        "张之维、田晋中、张怀义",
+        "天师府",
+        "张之维与田晋中下山寻找张怀义，田晋中为保守师弟下落被废去四肢；张怀义继续流亡，化名张锡林。",
+        "一·甲申前史",
+        "重要",
+        "待梳理",
+        "1945"
+      ],
+      [
+        "E25",
+        "1947年",
+        "前史·冯宝宝离村",
+        "四川山村",
+        "冯宝宝、徐翔",
+        "哪都通（未成立）",
+        "徐翔父亲死于山贼之手，冯宝宝显露身手杀尽山贼后被徐母赶出村子、遗弃山林，此后长期流浪。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1947"
+      ],
+      [
+        "E26",
+        "1950年",
+        "前史·继任天师",
+        "龙虎山",
+        "张之维、张静清",
+        "天师府",
+        "老天师张静清坐化，张之维继任第六十五代天师，道号「天通道人」，位列十佬。",
+        "一·甲申前史",
+        "一般",
+        "待梳理",
+        "1950"
+      ],
+      [
+        "E27",
+        "1993年",
+        "前史·哪都通成立",
+        "哪都通",
+        "赵方旭、徐翔、冯宝宝",
+        "哪都通",
+        "赵方旭筹备组建哪都通并邀徐翔加入；徐翔救出被人贩子拐卖的冯宝宝，冯宝宝成为首位「临时工」，临时工制度由此开始。",
+        "二·哪都通与重逢",
+        "核心",
+        "待梳理",
+        "1993"
+      ],
+      [
+        "E28",
+        "1995年",
+        "前史·六库仙贼",
+        "干城章嘉峰",
+        "巴伦、阮丰",
+        "散人、纳森岛",
+        "巴伦在干城章嘉峰救援行动中失联，偶遇三十六贼之一的阮丰，因坚持不吃人而被传授六库仙贼。",
+        "二·哪都通与重逢",
+        "一般",
+        "待梳理",
+        "1995"
+      ],
+      [
+        "E29",
+        "2003年",
+        "前史·张怀义之死",
+        "唐门一带",
+        "张怀义、冯宝宝、徐翔",
+        "天师府、哪都通",
+        "张怀义压制不住唐门「丹噬」，请冯宝宝了结自己以解脱，临终托孤并嘱其将炁体源流线索交给张楚岚；冯宝宝由此开始暗中守护张楚岚。",
+        "二·哪都通与重逢",
+        "核心",
+        "待梳理",
+        "2003"
+      ],
+      [
+        "E30",
+        "2010年",
+        "前史·药仙会与曜星社",
+        "药仙会、曜星社",
+        "陈朵、廖忠、老孟、曲彤、赵方旭",
+        "哪都通、曜星社",
+        "哪都通清剿药仙会，救出唯一幸存的「蛊身圣童」陈朵交廖忠照料；同年曲彤成立曜星社，日后带走并洗脑马仙洪。",
+        "二·哪都通与重逢",
+        "重要",
+        "待梳理",
+        "2010"
+      ],
+      [
+        "E31",
+        "2013年",
+        "前史·潜入龙虎山",
+        "龙虎山",
+        "龚庆、田晋中、毕渊",
+        "全性、天师府",
+        "全性代掌门龚庆潜入龙虎山，成为田晋中身边的小羽子「阿庆」，逐步取得信任以套取甲申之乱秘辛。",
+        "二·哪都通与重逢",
+        "重要",
+        "待梳理",
+        "2013"
+      ],
+      [
+        "E32",
+        "2014年",
+        "前史·吕家生变",
+        "吕家村",
+        "吕欢、吕良、吕恭、吕慈",
+        "吕家村、全性",
+        "吕家明魂术最强使用者吕欢觉醒双全手后惨死，吕良被认定凶手，遭追杀后逃离吕家并加入全性；吕恭由此怨恨吕良。",
+        "二·哪都通与重逢",
+        "核心",
+        "待梳理",
+        "2014"
+      ],
+      [
+        "E02",
+        "2015年6月",
+        "序章·缘起",
+        "大学城、张氏祖坟",
+        "张楚岚、冯宝宝、徐三、徐四、柳妍妍",
+        "哪都通、全性",
+        "全性盗挖张锡林（张怀义）遗体，各路异人找上张楚岚；冯宝宝现身保护并将他带走，正式揭开异人世界与炁体源流之谜。",
+        "三·主线2015",
+        "核心",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E03",
+        "2015年6月",
+        "哪都通篇",
+        "哪都通华北分部",
+        "张楚岚、冯宝宝、徐三、徐四、赵方旭",
+        "哪都通",
+        "徐三徐四招揽张楚岚成为哪都通员工／临时工助理，与冯宝宝搭档执行任务；张楚岚开始接触异人界规则并暗中追查祖父与冯宝宝的来历。",
+        "三·主线2015",
+        "重要",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E04",
+        "2015年7月",
+        "罗天大醮篇",
+        "龙虎山·天师府",
+        "张楚岚、张灵玉、王也、诸葛青、陆玲珑、张之维、陆瑾、风正豪、风星潼、风莎燕、王蔼",
+        "天师府、武当、武侯派、陆家、天下会、王家",
+        "天师府举办罗天大醮角逐天师之位与通天箓传承，各派新秀登场；张楚岚与张灵玉交手显露炁体源流端倪，王也以风后奇门击败诸葛青，最终张楚岚放弃继承天师之位。",
+        "三·主线2015",
+        "核心",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E05",
+        "2015年7月",
+        "全性攻山与老天师下山",
+        "龙虎山、锡林郭勒",
+        "张之维、田晋中、龚庆、夏柳青、吕良、张楚岚、冯宝宝、夏禾、丁嶋安",
+        "天师府、全性",
+        "全性攻山，龚庆杀害田晋中并道出甲申旧事；暴怒的张之维孤身下山扫平全性精锐，龚庆伏诛，全性损失惨重。",
+        "三·主线2015",
+        "重要",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E06",
+        "2015年7—8月",
+        "北京篇·风后奇门",
+        "北京",
+        "王也、诸葛青、张楚岚、陈金魁、王蔼、王并、周蒙、云龙",
+        "武当、武侯派、王家、术字门",
+        "王也因风后奇门与甲申旧事被王家、术字门等势力盯上；诸葛青与王也交手后和解，陈金魁痴迷风后拜师未果，张楚岚借机追问八奇技详情。",
+        "三·主线2015",
+        "重要",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E07",
+        "2015年8月",
+        "碧游村·陈朵篇",
+        "碧游村",
+        "张楚岚、冯宝宝、王也、诸葛青、马仙洪、陈朵、廖忠、老孟、肖自在、张予德、王震球、张灵玉、曲彤",
+        "哪都通、碧游村、曜星社",
+        "因陈朵叛逃与修身炉触及人口红线，哪都通六大区临时工集结清剿碧游村；张楚岚毁掉修身炉，陈朵在众人陪伴下获得最后的选择后毒发身亡，马仙洪被曲彤劫走。",
+        "三·主线2015",
+        "核心",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E09",
+        "2015年10—11月",
+        "唐门篇",
+        "唐门",
+        "张楚岚、冯宝宝、许新、杨烈、张怀义、董昌",
+        "唐门、哪都通",
+        "许新继任唐门门长，揭示三十六贼结义、绵山之战与张怀义死于丹噬的旧事，张楚岚进一步逼近甲申真相。",
+        "三·主线2015",
+        "一般",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E10",
+        "2015年9—12月",
+        "秦岭山谷与纳森岛篇",
+        "秦岭、纳森岛",
+        "张楚岚、冯宝宝、吕良、王也、梅金凤、夏柳青、巴伦、阮丰、曲彤",
+        "全性、曜星社、纳森岛",
+        "一行人寻访无根生藏宝地秦岭山谷，曜星社浮出水面；年底外国异人势力登场，纳森岛篇开启，巴伦与阮丰等旧事被牵出。",
+        "三·主线2015",
+        "重要",
+        "待梳理",
+        "2015"
+      ],
+      [
+        "E08",
+        "2016年1月",
+        "吕家村篇",
+        "吕家村",
+        "吕良、吕恭、吕慈、吕欢、张楚岚、冯宝宝、王并、曲彤",
+        "吕家村、全性、哪都通",
+        "吕良以双全手对吕家动手，揭开端木瑛与明魂术的来历；与张楚岚合作，并为冯宝宝修补残缺记忆，吕慈一脉的记忆终被抹去。",
+        "四·主线2016",
+        "核心",
+        "待梳理",
+        "2016"
+      ]
+    ],
+    "characters": [
+      [
+        "C01",
+        "张楚岚",
+        "天师府／哪都通（临时工助理）",
+        "冯宝宝（搭档）、张怀义（祖父）、张之维（师爷）、张灵玉（同门）、吕良（合作）、王也（朋友）",
+        "E02,E03,E04,E05,E06,E07,E08,E09,E10,E29",
+        "1996年生，张怀义之孙，修习金光咒与阳五雷，八奇技「炁体源流」继承人；心思缜密、处事圆滑，外号「不摇碧莲」。为查清祖父与冯宝宝身世踏入异人界，后任哪都通华北临时工助理。"
+      ],
+      [
+        "C02",
+        "冯宝宝",
+        "哪都通（首位临时工）／身世不明",
+        "张楚岚（搭档）、徐翔（收留）、徐三徐四（上级）、吕良（记忆修补）、无根生（生父）",
+        "E20,E25,E27,E29,E02,E03,E05,E07,E08,E09,E10",
+        "1944年苏醒于四川山洞并失去记忆，容貌不老、自愈力极强，1993年被徐翔救回成为哪都通首位临时工；最新剧情揭示其为全性前掌门无根生（冯曜）之女，身世主线核心。"
+      ],
+      [
+        "C03",
+        "吕良",
+        "全性／吕家村",
+        "吕慈（曾祖父／决裂）、吕恭（兄）、吕欢（表妹／惨死悬案）、张楚岚（合作）、冯宝宝（记忆修补）",
+        "E32,E05,E08,E10",
+        "吕慈曾孙、吕恭之弟，先天异人，继承吕家明魂术，后疑似觉醒完整双全手；因吕欢之死被逐出吕家加入全性，将田晋中与张怀义记忆交给张楚岚，并为冯宝宝修补记忆，现为全性核心人物。"
+      ],
+      [
+        "C04",
+        "王也",
+        "武当",
+        "诸葛青（对手→挚友）、张楚岚（合作）、周蒙（太师爷）、云龙（师父）、陈金魁（痴迷风后）",
+        "E04,E06,E07,E10",
+        "1989年生，武当云龙道长弟子、八奇技「风后奇门」传人，中海集团三少爷；慵懒随性却洞悉局势，因风后奇门被各方盯上，后协助张楚岚追查冯宝宝身世。"
+      ],
+      [
+        "C05",
+        "诸葛青",
+        "武侯派",
+        "王也（对手→挚友）、诸葛栱（父）、诸葛白（弟）、张楚岚（合作）",
+        "E04,E06,E07",
+        "1990年生，武侯派诸葛栱之子，几十年来唯一掌握全部武侯奇门的天才，亦为明星艺人；罗天大醮败于王也后释然，后在碧游村悟出三昧真火。"
+      ],
+      [
+        "C06",
+        "张灵玉",
+        "天师府／哪都通（临时工助理）",
+        "张之维（师父）、张楚岚（同门）、夏禾（恋人）",
+        "E04,E05,E07",
+        "1990年生，老天师张之维关门弟子，因与全性夏禾的亲密之事无法修成阳五雷，改修阴五雷；清冷自持，罗天大醮后逐渐接纳自己，后随张楚岚行动并加入哪都通华北。"
+      ],
+      [
+        "C07",
+        "张之维",
+        "天师府（十佬）",
+        "张静清（师父）、张怀义（师弟）、田晋中（师弟）、张楚岚（师侄／师爷）、全性（敌对）",
+        "E11,E13,E15,E24,E26,E04,E05",
+        "1900年生，龙虎山天师府第六十五代天师、十佬之一，人称「一绝顶」，当世最强异人；张楚岚的师爷。罗天大醮后因田晋中被杀孤身下山扫平全性。"
+      ],
+      [
+        "C08",
+        "张怀义",
+        "天师府",
+        "张之维（师兄）、田晋中（师弟）、张楚岚（孙子）、冯宝宝（托孤）、无根生（结义）",
+        "E13,E15,E17,E01,E24,E29,E02",
+        "张楚岚祖父，张之维师弟，化名张锡林；1944年参与三十六贼结义并悟出八奇技「炁体源流」，此后一生逃亡，2003年死于唐门丹噬，临终托孤冯宝宝。"
+      ],
+      [
+        "C09",
+        "吕慈",
+        "吕家村（十佬）",
+        "吕良（曾孙／决裂）、吕恭（曾孙）、端木瑛（囚禁／成婚）、吕家一脉",
+        "E23,E32,E08",
+        "吕家家主、十佬之一，外号「疯狗」，擅如意劲，极端护短；1945年捕获端木瑛以血脉传承获得明魂术，为守秘对吕良痛下杀手。"
+      ],
+      [
+        "C10",
+        "马仙洪",
+        "碧游村",
+        "马本在（先祖）、曲彤（「姐姐」／操控）、陈朵（收留）、张楚岚（敌对）",
+        "E01,E30,E07",
+        "马本在一脉后裔，继承八奇技「神机百炼」，碧游村村长，以修身炉与「如花」机关人偶闻名；自认有教无类，实则长期被曜星社曲彤以双全手篡改记忆操控。"
+      ],
+      [
+        "C11",
+        "徐三、徐四",
+        "哪都通",
+        "徐翔（父）、冯宝宝（临时工）、张楚岚（临时工助理）",
+        "E27,E02,E03,E07",
+        "徐翔之子，哪都通华北分部干部：徐三（1980年生）擅念动力、行事古板；徐四（1983年生）豁达痞气，直接负责张楚岚与冯宝宝，并教宝宝「阿威十八式」。"
+      ],
+      [
+        "C12",
+        "夏柳青",
+        "全性",
+        "梅金凤（倾心）、苑陶（后辈）、吕良（全性同伴）",
+        "E16,E05,E07,E08,E10",
+        "全性元老，人称「夏老」「凶伶」，擅神格面具与凌虚指；毕生倾心梅金凤，老天师扫平全性时隐匿保身，后追随吕良参与唐门等事件。"
+      ],
+      [
+        "C13",
+        "吕欢",
+        "吕家村",
+        "吕良（表兄）、吕慈（曾祖父）、吕恭（兄）",
+        "E32,E08",
+        "吕家明魂术造诣最高的后辈，天赋远在吕良之上，吕慈破例传其如意劲；2014年觉醒双全手后惨死，其死因成为吕良与吕家决裂的导火索。"
+      ],
+      [
+        "C14",
+        "陆玲珑",
+        "陆家",
+        "陆瑾（祖父）、陆琳（表哥）、张楚岚（罗天大醮同场）",
+        "E04,E05",
+        "1998年生，陆瑾孙女，性格要强执着，人称「绝不妥协」；罗天大醮上登场，全性攻山时与枳瑾花一同被围攻，后随张楚岚一行行动。"
+      ],
+      [
+        "C15",
+        "王蔼",
+        "王家（十佬）",
+        "王并（后辈）、风天养（拘灵遣将旧事）、王也（施压）",
+        "E21,E04,E06",
+        "王家十佬之一，擅完整版拘灵遣将（「服灵」）；1944年作保风天养换取完整传承，罗天大醮后与陈金魁等盯上王也。"
+      ],
+      [
+        "C16",
+        "王并",
+        "王家",
+        "王蔼（长辈）、风星潼（对手）、吕良（冲突）",
+        "E06,E08",
+        "王家年轻子弟，凭完整版拘灵遣将（服灵）在罗天大醮后与风星潼交手占优，吕家村篇中亦与吕良发生冲突。"
+      ],
+      [
+        "C17",
+        "苑陶",
+        "全性",
+        "苑金贵（父）、夏柳青（同门）、陆瑾（父仇牵连）",
+        "E16,E05",
+        "全性异人，苑金贵之子；其父当年因三一门寻仇被杀，临终嘱其报仇，苑陶由此与陆瑾、三一门旧怨相连，后参与罗天大醮全性攻山。"
+      ],
+      [
+        "C18",
+        "无根生",
+        "全性",
+        "冯宝宝（女儿）、张怀义（结义）、李慕玄（亦友亦敌）、左若童（交手）、梅金凤（倾慕）",
+        "E11,E16,E17,E18,E01,E19,E20",
+        "1900年生，本名冯曜，全性掌门，身怀「神明灵」，三十六贼结义带头人（排行第四，被张怀义称「四哥」）；1943年闯三一门致左若童仙逝，1944年甲申之乱后下落不明。"
+      ],
+      [
+        "C19",
+        "田晋中",
+        "天师府",
+        "张之维（师兄）、张怀义（师弟）、张楚岚（干孙子）、龚庆（杀害）",
+        "E24,E31,E05",
+        "张之维、张怀义的师弟，为保守张怀义下落1945年被废四肢，数十年守口如瓶；2013年被潜入龙虎山的龚庆套取记忆后杀害，其记忆经吕良转交张楚岚。"
+      ],
+      [
+        "C20",
+        "陆瑾",
+        "陆家（十佬）／原三一门",
+        "左若童（师父）、张之维（同辈）、郑子布（挚友）、无根生（仇敌）、陆玲珑（孙女）",
+        "E12,E13,E17,E18,E19,E22,E04",
+        "1905年生，十佬之一，人称「一生无暇」；三一门左若童弟子，1944年三一门覆灭时唯一幸存者，承挚友郑子布临终所托习得通天箓，与张之维、张怀义交情深厚。"
+      ],
+      [
+        "C21",
+        "左若童",
+        "三一门",
+        "陆瑾（弟子）、李慕玄（弟子）、无根生（交手）",
+        "E00,E18,E17",
+        "三一门掌门，修「逆生三重」，常年维持年轻容貌；1943年借无根生神明灵突破三重却发现仍不能通天，道心崩塌不久仙逝，三一门自此与全性结下血仇。"
+      ],
+      [
+        "C22",
+        "李慕玄",
+        "三一门／全性",
+        "左若童（师父）、王耀祖（师父）、无根生（亦友亦敌）、陆瑾（同门旧交）",
+        "E00,E14,E17,E18",
+        "早年拜入三一门，因不满试炼转投全性王耀祖，习得「倒转八方」（人磁）；1943年恳请无根生闯三一门，间接导致左若童仙逝，后避祸纳森岛，人称「全性恶童」。"
+      ],
+      [
+        "C23",
+        "徐翔",
+        "哪都通",
+        "冯宝宝（收留／追寻身世）、徐三徐四（子）、张怀义（见证其死）、赵方旭（上下级）",
+        "E20,E25,E27,E29",
+        "徐三徐四之父，儿时父母在四川捡回失忆的冯宝宝，余生都在帮她寻访身世；1993年加入哪都通并救回被拐卖的冯宝宝，见证张怀义临终托孤。"
+      ],
+      [
+        "C24",
+        "赵方旭",
+        "哪都通",
+        "徐翔（筹建搭档）、徐三徐四、张楚岚",
+        "E27,E30",
+        "哪都通董事长，威望极高，以维持异人社会稳定为己任；1993年筹备组建哪都通并邀徐翔加入，也是临时工制度的推动者。"
+      ],
+      [
+        "C25",
+        "陈朵",
+        "药仙会／哪都通→碧游村",
+        "廖忠（上司／父女般情谊）、老孟（救援者）、马仙洪（收留）、张楚岚（见证结局）",
+        "E30,E07",
+        "婴儿时期被药仙会选入炼蛊，49名孩童中唯一幸存者「蛊身圣童」；2010年被救出后任华南临时工，因渴望「选择的权利」出走碧游村，最终在六大临时工陪伴下毒发身亡。"
+      ],
+      [
+        "C26",
+        "廖忠",
+        "哪都通",
+        "陈朵（下属／如父女）、老孟（并肩救出陈朵）",
+        "E30,E07",
+        "哪都通华南大区负责人，与老孟共同剿灭药仙会救出陈朵，教其语言与生活常识；不忍亲手处决叛逃的陈朵，最终中蛊身亡。"
+      ],
+      [
+        "C27",
+        "老孟",
+        "哪都通（西北临时工）",
+        "陈朵（如父关爱）、廖忠（同僚）、张楚岚",
+        "E30,E07",
+        "哪都通西北大区临时工，能控制从原核生物到灵长类的生命；当年与廖忠救出陈朵，碧游村一役后终于理解陈朵的选择，陪她走完最后一程。"
+      ],
+      [
+        "C28",
+        "肖自在",
+        "哪都通（华东临时工）",
+        "解空（少林师父）、赵归真（对手）、张予德、老孟",
+        "E07",
+        "哪都通华东大区临时工，曾在少林寺剃度、拜十佬解空为师；自称「幸运的变态」，杀欲强烈却能克制不滥杀无辜，擅相面与少林功夫。"
+      ],
+      [
+        "C29",
+        "曲彤",
+        "曜星社",
+        "马仙洪（操控／「姐姐」）、端木瑛（双全手一脉／疑似关联）、吕良（双全手）",
+        "E30,E07,E08",
+        "曜星社社长，八奇技「双全手」继承者，疑似与端木瑛有关；早年以双全手修改马仙洪记忆将其变为傀儡，并一手推动修身炉、秦岭寻宝与吕家动荡。"
+      ],
+      [
+        "C30",
+        "端木瑛",
+        "三十六贼／吕家村",
+        "吕慈（被擒／成婚）、张怀义（结义）、曲彤（双全手一脉／疑似关联）",
+        "E01,E23",
+        "三十六贼之一，悟出八奇技「双全手」，曾尝试将双全手转化为先天异能；1945年被吕慈捕获困于吕家村，吕家明魂术即源于其血肉与血脉。"
+      ],
+      [
+        "C31",
+        "吕恭",
+        "吕家村",
+        "吕良（弟／反目）、吕慈（曾祖父）、吕欢（妹妹）",
+        "E32,E08",
+        "吕慈曾孙、吕良之兄，据其所称吕良杀害了亲妹妹吕欢，因而极其仇恨吕良；吕良与张楚岚会面时率吕家高手将其抓获。"
+      ],
+      [
+        "C32",
+        "龚庆",
+        "全性",
+        "毕渊（师父）、田晋中（潜入／杀害）、张之维（伏诛）",
+        "E31,E05",
+        "全性代掌门，毕渊弟子，以「鬼门针」与谋算著称；2013年潜入龙虎山化身田晋中身边「小羽子」，套取并夺取甲申记忆、杀害田晋中，后死于张之维之手。"
+      ],
+      [
+        "C33",
+        "夏禾",
+        "全性（四张狂）",
+        "张灵玉（恋人）、沈冲／高宁／窦梅（四张狂同伙）",
+        "E04,E05",
+        "全性四张狂之一「刮骨刀」，对应「色」，先天异人，能操纵欲望废人；与张灵玉相恋，亦是张灵玉无法修成阳五雷、改修阴五雷的缘由。"
+      ],
+      [
+        "C34",
+        "梅金凤",
+        "全性",
+        "无根生（毕生倾心）、夏柳青（倾慕者）、冯宝宝",
+        "E16,E20,E07,E10",
+        "全性元老，1940年加入，先天异人擅念动力，人称「金凤婆婆」；毕生倾心无根生，执着追查其下落，引领张楚岚与冯宝宝前往秦岭无根生藏宝地。"
+      ],
+      [
+        "C35",
+        "丁嶋安",
+        "全性",
+        "毕渊（启蒙老师）、那如虎（两豪杰／挚友）",
+        "E05",
+        "「一绝顶两豪杰」中的两豪杰之一，学百家艺样样精通，与十佬那如虎交手十余年不分高下；为求与高手对决加入全性，老天师下山时受挫未死。"
+      ],
+      [
+        "C36",
+        "毕渊",
+        "全性",
+        "龚庆（弟子）、丁嶋安（启蒙）、夏柳青",
+        "E31,E05",
+        "人称「毕姥爷」，手段「鬼门针」既可针灸亦可封穴，龚庆杀害田晋中所用即鬼门针；也是丁嶋安加入全性的启蒙老师。"
+      ],
+      [
+        "C37",
+        "风正豪",
+        "天下会（十佬）",
+        "风天养（祖父）、风星潼（子）、风莎燕（女）、王蔼（王家旧怨）、张楚岚（赏识）",
+        "E21,E04,E07",
+        "天下集团／天下会创立者，十佬之一，风天养后裔，仅得不完整拘灵遣将；枭雄心性，看好张楚岚，暗中隐忍王家压制。"
+      ],
+      [
+        "C38",
+        "风星潼",
+        "天下会",
+        "风正豪（父）、风莎燕（姐）、王并（对手）、王子仲（请灵）",
+        "E04,E06",
+        "风正豪之子，掌握不完整的拘灵遣将，曾请「大国手」王子仲之灵；罗天大醮后与王并交手落败，是张楚岚前期好友。"
+      ],
+      [
+        "C39",
+        "风莎燕",
+        "天下会",
+        "风正豪（父）、风星潼（弟）、冯宝宝（关系恶劣）、张楚岚（父亲撮合）",
+        "E04",
+        "风正豪之女、风星潼之姐，具备空间穿梭能力；表面大家闺秀实则叛逆，与冯宝宝关系不佳，风正豪曾鼓励其与张楚岚交往。"
+      ],
+      [
+        "C40",
+        "周圣",
+        "武当／三十六贼",
+        "周蒙（弟）、谷畸亭等（结义）、王也（风后奇门一脉）",
+        "E01,E21,E06",
+        "三十六贼之一，悟出八奇技「风后奇门」，1944年将秘籍交予武当同门后销声匿迹；后来现身指导王也参悟风后奇门，并向其透露冯宝宝身世。"
+      ],
+      [
+        "C41",
+        "周蒙",
+        "武当",
+        "周圣（兄）、王也（太师爷）",
+        "E21,E06",
+        "武当山现任当家人，周圣之弟，人称「小猴子」，甲申之乱知情人之一；将王也收入云龙道长门下，对风后奇门与甲申旧事了解颇深。"
+      ],
+      [
+        "C42",
+        "阮丰",
+        "散人／纳森岛",
+        "巴伦（传人）、三十六贼结义兄弟",
+        "E01,E28,E10",
+        "三十六贼之一，悟出八奇技「六库仙贼」（圣人盗），甲申之乱后逃往干城章嘉峰修行，后移居纳森岛；1995年将六库仙贼传予巴伦。"
+      ],
+      [
+        "C43",
+        "巴伦",
+        "散人／全性（曾）",
+        "阮丰（师父）、夏柳青、梅金凤",
+        "E28,E10",
+        "1960年生，曾在全性与夏柳青、梅金凤同行；1995年在干城章嘉峰失联偶遇阮丰，因坚持不吃人获传六库仙贼，后参与秦岭与纳森岛事件。"
+      ],
+      [
+        "C44",
+        "许新",
+        "唐门",
+        "董昌（师兄）、无根生（结义）、张怀义（结义）、杨烈（同门）",
+        "E16,E17,E01,E09",
+        "唐门弟子，与师兄董昌一同加入三十六贼，1940年绵山之战幸存；拒绝背叛结义兄弟，后继任唐门门长，在唐门篇揭示甲申旧事。"
+      ],
+      [
+        "C45",
+        "陈金魁",
+        "术字门（十佬）",
+        "王也（痴迷风后／拜师未果）、胡图（术字门前辈）、周圣（无字版风后图）",
+        "E04,E06",
+        "术字门头号人物、十佬之一，擅六爻金钱课；罗天大醮见识风后奇门后陷入执念，屡次向王也索要传承未果，最终被周圣逼问后疯掉。"
+      ],
+      [
+        "C46",
+        "张静清",
+        "天师府",
+        "张之维（弟子）、张怀义（弟子）",
+        "E13,E15,E26",
+        "龙虎山上一代老天师，张之维与张怀义之师；1920年点破张怀义藏私后亲传雷法并赐姓，1950年坐化，传位张之维。"
+      ],
+      [
+        "C47",
+        "张予德",
+        "天师府／张家",
+        "张怀义（父）、张楚岚（子）",
+        "E02,E29",
+        "张怀义之子、张楚岚之父，对张楚岚管教极严，禁止其在普通人面前使用异能；张怀义死后离家出走，下落不明，曾在墓前叮嘱张楚岚学会隐藏自己。"
+      ],
+      [
+        "C48",
+        "王耀祖",
+        "全性",
+        "李慕玄（弟子）、无根生",
+        "E14,E00",
+        "全性前辈，李慕玄不满三一门试炼后拜其为师，二人一同行走江湖；与无根生等全性元老亦有往来。"
+      ],
+      [
+        "C49",
+        "苑金贵",
+        "全性",
+        "苑陶（子）、陆瑾（仇怨）",
+        "E18,E16",
+        "全性成员，1927—1930年三一门血洗全性时拒绝交出无根生与李慕玄下落，妻儿险遭杀害，临终令儿子苑陶为其报仇。"
+      ],
+      [
+        "C50",
+        "郑子布",
+        "三十六贼／散人",
+        "陆瑾（挚友／托付通天箓）、张怀义等（结义）",
+        "E01,E22",
+        "三十六贼之一，悟出八奇技「通天箓」；被抓捕后惨遭折磨，临死前逃出并将通天箓托付给挚友陆瑾。"
+      ],
+      [
+        "C51",
+        "谷畸亭",
+        "三十六贼／术字门",
+        "胡图（围攻）、张怀义等（结义）",
+        "E01,E21",
+        "三十六贼之一，悟出八奇技「大罗洞观」；1944年被术字门门长胡图率人围攻时凭空消失，此后下落不明，胡图因此神志失常。"
+      ],
+      [
+        "C52",
+        "风天养",
+        "凉山／三十六贼",
+        "风正豪（孙）、王蔼（作保／拘灵遣将）",
+        "E01,E21",
+        "凉山大觋，风正豪祖父，三十六贼之一，悟出八奇技「拘灵遣将」；被王家擒获后交出八奇技情报，以发誓不传完整版换取风家存续。"
+      ],
+      [
+        "C53",
+        "马本在",
+        "三十六贼／天工堂",
+        "马仙洪（后裔）、阮丰等（结义）",
+        "E01,E07",
+        "三十六贼之一，天工堂炼器师，绰号「三尺小班输」，悟出八奇技「神机百炼」；甲申之乱中携家人逃亡，将神机百炼传予后人。"
+      ],
+      [
+        "C54",
+        "胡图",
+        "术字门",
+        "谷畸亭（围攻／执念）、陈金魁（后辈）",
+        "E21",
+        "原术字门门长，三十六贼名单泄露时杀门中晚辈胡海旺沽名钓誉，后亲率亲信围攻谷畸亭，目睹其凭空消失后逐渐发疯。"
+      ],
+      [
+        "C55",
+        "云龙",
+        "武当",
+        "王也（师父）、周蒙",
+        "E06",
+        "王也在武当山的师父，擅武当太极拳，能徒手接下陈金魁的卜课金钱；常为王也的懒散气得动手，实则颇为疼爱。"
+      ],
+      [
+        "C56",
+        "诸葛栱",
+        "武侯派",
+        "诸葛青（子）、诸葛白（子）",
+        "E04",
+        "武侯派掌门，诸葛青、诸葛白之父，与哪都通关系较好；性格不甚靠谱，曾给公司员工算姻缘闹出笑话。"
+      ],
+      [
+        "C57",
+        "诸葛白",
+        "武侯派",
+        "诸葛青（兄）、诸葛栱（父）",
+        "E04",
+        "诸葛青之弟，武侯派传人，使用奇门遁甲，实力不俗但胆子极小；罗天大醮未及出手便被金猛吓晕，此后请金猛到家中练胆。"
+      ],
+      [
+        "C58",
+        "陆琳",
+        "陆家／三一门一脉",
+        "陆瑾（祖父）、陆玲珑（表妹）、李慕玄（因缘）",
+        "E04",
+        "陆玲珑表哥，继承陆家「逆生三重」，与陆玲珑一同在罗天大醮登场；与全性李慕玄有因缘，纳森岛篇中与之纠葛颇深。"
+      ],
+      [
+        "C59",
+        "柳妍妍",
+        "全性／湘西柳家",
+        "吕良（指使）、张楚岚（冲突）、徐三徐四",
+        "E02",
+        "早期登场的全性新人，受吕良指使盗取张怀义遗体并绑架张楚岚，危急时被吕良抛下，后与哪都通方面有所交集。"
+      ],
+      [
+        "C60",
+        "涂君房",
+        "全性",
+        "吕良（双全手医治）、丁嶋安",
+        "E05,E08",
+        "全性元老，外号「尸魔」，擅操控三尸，中招者运气时三尸显化受困；老天师扫平全性时被废，后由吕良以双全手治愈。"
+      ],
+      [
+        "C61",
+        "杨烈",
+        "唐门",
+        "许新、董昌（绵山战友）、唐门众人",
+        "E16,E09",
+        "唐门弟子，1940年绵山之战「十去三归」的幸存者之一，与许新、董昌同赴比壑山忍者之战，后继续活跃于唐门篇。"
+      ],
+      [
+        "C62",
+        "董昌",
+        "唐门／三十六贼",
+        "许新（师弟）、无根生（结义）、张怀义（结义）",
+        "E16,E17,E01",
+        "唐门弟子、许新的师兄，与许新一同加入三十六贼，绵山之战幸存；因拒绝背叛结义兄弟，选择被门派处决。"
+      ],
+      [
+        "C63",
+        "那如虎",
+        "吸古阁（十佬）",
+        "丁嶋安（两豪杰／挚友）、柴言（师父）",
+        "E05",
+        "十佬中最年轻者，领导吸古阁，「一绝顶两豪杰」中的另一豪杰，与丁嶋安交手十余年不分伯仲，为人谦逊。"
+      ],
+      [
+        "C64",
+        "解空",
+        "少林寺（十佬）",
+        "肖自在（弟子）",
+        "E07",
+        "少林寺高僧，十佬之一，肖自在当年在少林剃发修行时的师父；肖自在离寺加入哪都通后仍与其保持关系。"
+      ]
+    ],
+    "factions": [
+      [
+        "F01",
+        "天师府",
+        "正道名门，镇守龙虎山，维护异人界秩序",
+        "张之维、张静清、张怀义、田晋中、张灵玉、张楚岚、张予德"
+      ],
+      [
+        "F02",
+        "哪都通",
+        "异人界官方管理机构，负责维稳与临时工调度",
+        "赵方旭、徐翔、徐三、徐四、冯宝宝、张楚岚、陈朵、廖忠、老孟、肖自在、张予德、王震球"
+      ],
+      [
+        "F03",
+        "吕家村",
+        "十佬之一，保守封闭，独守明魂术／双全手之秘",
+        "吕慈、吕恭、吕良、吕欢"
+      ],
+      [
+        "F04",
+        "全性",
+        "无规则异人组织，行事乖张，与名门正派长期对立",
+        "无根生、龚庆、夏柳青、梅金凤、吕良、苑陶、苑金贵、毕渊、夏禾、丁嶋安、涂君房、李慕玄、柳妍妍"
+      ],
+      [
+        "F05",
+        "武当",
+        "正道名门，风后奇门一脉所在",
+        "周圣、周蒙、云龙、王也"
+      ],
+      [
+        "F06",
+        "武侯派",
+        "诸葛亮后裔一脉，以八卦术数见长",
+        "诸葛栱、诸葛青、诸葛白"
+      ],
+      [
+        "F07",
+        "王家",
+        "十佬之一，与甲申旧事及八奇技渊源颇深",
+        "王蔼、王并"
+      ],
+      [
+        "F08",
+        "碧游村",
+        "马仙洪建立的异人聚落，以神机百炼造物",
+        "马仙洪、陈朵及十二上根器"
+      ],
+      [
+        "F09",
+        "唐门",
+        "以暗器与机关著称的异人世家",
+        "杨烈、许新、董昌、唐门众人"
+      ],
+      [
+        "F10",
+        "陆家",
+        "十佬之一，异人世家，与天师府交好",
+        "陆瑾、陆玲珑、陆琳"
+      ],
+      [
+        "F11",
+        "三一门",
+        "以「逆生三重」闻名的门派，1944年覆灭",
+        "左若童、陆瑾、李慕玄、似冲、澄真"
+      ],
+      [
+        "F12",
+        "天下会",
+        "风正豪创立的新兴势力，十佬之一",
+        "风正豪、风星潼、风莎燕"
+      ],
+      [
+        "F13",
+        "曜星社",
+        "曲彤执掌的神秘组织，与八奇技暗线相关",
+        "曲彤及曜星社成员"
+      ],
+      [
+        "F14",
+        "术字门",
+        "十佬势力之一，以术数见长",
+        "陈金魁、胡图、何远"
+      ],
+      [
+        "F15",
+        "纳森岛",
+        "海外异人聚落，与三十六贼及八奇技旧事相连",
+        "阮丰、巴伦、李慕玄等"
+      ],
+      [
+        "F16",
+        "散人",
+        "无门无派的异人",
+        "张怀义（早年）、阮丰、巴伦、郑子布等"
+      ]
+    ],
+    "relations": [
+      [
+        "张楚岚",
+        "冯宝宝",
+        "搭档／相互守护",
+        "E02"
+      ],
+      [
+        "张楚岚",
+        "张怀义",
+        "祖孙（炁体源流传承）",
+        "E29"
+      ],
+      [
+        "张楚岚",
+        "张之维",
+        "师爷／师侄",
+        "E04"
+      ],
+      [
+        "张楚岚",
+        "张灵玉",
+        "同门（曾为对手）",
+        "E04"
+      ],
+      [
+        "张楚岚",
+        "吕良",
+        "合作／盟友",
+        "E08"
+      ],
+      [
+        "冯宝宝",
+        "吕良",
+        "记忆修补者与被修补者",
+        "E08"
+      ],
+      [
+        "吕良",
+        "吕慈",
+        "曾祖孙 → 决裂",
+        "E08"
+      ],
+      [
+        "吕良",
+        "吕欢",
+        "表兄妹／惨死悬案",
+        "E32"
+      ],
+      [
+        "冯宝宝",
+        "徐三、徐四",
+        "临时工／上级",
+        "E27"
+      ],
+      [
+        "王也",
+        "诸葛青",
+        "对手 → 挚友",
+        "E06"
+      ],
+      [
+        "王也",
+        "张楚岚",
+        "朋友／情报合作",
+        "E06"
+      ],
+      [
+        "张之维",
+        "全性",
+        "敌对／镇压",
+        "E05"
+      ],
+      [
+        "张楚岚",
+        "马仙洪",
+        "敌对",
+        "E07"
+      ],
+      [
+        "冯宝宝",
+        "张怀义",
+        "甲申旧识／临终托孤",
+        "E29"
+      ],
+      [
+        "张之维",
+        "张怀义",
+        "师兄弟",
+        "E13"
+      ],
+      [
+        "张之维",
+        "田晋中",
+        "师兄弟",
+        "E24"
+      ],
+      [
+        "张怀义",
+        "田晋中",
+        "师兄弟／守密",
+        "E24"
+      ],
+      [
+        "张之维",
+        "张静清",
+        "师徒",
+        "E26"
+      ],
+      [
+        "张怀义",
+        "张静清",
+        "师徒",
+        "E13"
+      ],
+      [
+        "张楚岚",
+        "田晋中",
+        "干祖孙／记忆托付",
+        "E31"
+      ],
+      [
+        "张楚岚",
+        "张予德",
+        "父子",
+        "E02"
+      ],
+      [
+        "张怀义",
+        "张予德",
+        "父子",
+        "E29"
+      ],
+      [
+        "冯宝宝",
+        "徐翔",
+        "收留／追寻身世",
+        "E27"
+      ],
+      [
+        "徐翔",
+        "徐三、徐四",
+        "父子",
+        "E27"
+      ],
+      [
+        "赵方旭",
+        "徐翔",
+        "组建哪都通／上下级",
+        "E27"
+      ],
+      [
+        "冯宝宝",
+        "无根生",
+        "父女（最新剧情揭示）",
+        "E20"
+      ],
+      [
+        "无根生",
+        "张怀义",
+        "三十六贼结义兄弟",
+        "E01"
+      ],
+      [
+        "无根生",
+        "端木瑛",
+        "三十六贼结义兄弟",
+        "E01"
+      ],
+      [
+        "无根生",
+        "李慕玄",
+        "亦敌亦友／闯三一门",
+        "E17"
+      ],
+      [
+        "无根生",
+        "左若童",
+        "交手／致其道心崩塌",
+        "E17"
+      ],
+      [
+        "无根生",
+        "梅金凤",
+        "倾慕／全性元老",
+        "E20"
+      ],
+      [
+        "夏柳青",
+        "梅金凤",
+        "倾心／全性元老",
+        "E16"
+      ],
+      [
+        "陆瑾",
+        "左若童",
+        "师徒",
+        "E00"
+      ],
+      [
+        "陆瑾",
+        "张之维",
+        "同辈／幼年被打哭",
+        "E13"
+      ],
+      [
+        "陆瑾",
+        "郑子布",
+        "挚友／通天箓托付",
+        "E22"
+      ],
+      [
+        "陆瑾",
+        "无根生",
+        "师门血仇／三一门覆灭",
+        "E19"
+      ],
+      [
+        "陆瑾",
+        "陆玲珑",
+        "祖孙",
+        "E04"
+      ],
+      [
+        "陆瑾",
+        "陆琳",
+        "祖孙／逆生三重",
+        "E04"
+      ],
+      [
+        "陆玲珑",
+        "陆琳",
+        "表兄妹",
+        "E04"
+      ],
+      [
+        "李慕玄",
+        "王耀祖",
+        "师徒",
+        "E14"
+      ],
+      [
+        "李慕玄",
+        "苑金贵",
+        "挑拨／全性恩怨",
+        "E18"
+      ],
+      [
+        "苑金贵",
+        "苑陶",
+        "父子／复仇遗命",
+        "E16"
+      ],
+      [
+        "吕慈",
+        "端木瑛",
+        "囚禁／成婚／明魂术源头",
+        "E23"
+      ],
+      [
+        "吕慈",
+        "吕恭",
+        "曾祖孙",
+        "E08"
+      ],
+      [
+        "吕恭",
+        "吕良",
+        "兄弟／反目",
+        "E08"
+      ],
+      [
+        "端木瑛",
+        "曲彤",
+        "双全手一脉／疑似关联",
+        "E30"
+      ],
+      [
+        "曲彤",
+        "马仙洪",
+        "操控／「姐姐」",
+        "E07"
+      ],
+      [
+        "马仙洪",
+        "陈朵",
+        "收留／给予选择",
+        "E07"
+      ],
+      [
+        "陈朵",
+        "廖忠",
+        "上下级／父女般情谊",
+        "E30"
+      ],
+      [
+        "陈朵",
+        "老孟",
+        "救援／如父关爱",
+        "E30"
+      ],
+      [
+        "廖忠",
+        "老孟",
+        "并肩救出陈朵",
+        "E30"
+      ],
+      [
+        "张楚岚",
+        "陈朵",
+        "给予选择／见证结局",
+        "E07"
+      ],
+      [
+        "马仙洪",
+        "马本在",
+        "祖孙／神机百炼一脉",
+        "E01"
+      ],
+      [
+        "马本在",
+        "阮丰",
+        "三十六贼结义兄弟",
+        "E01"
+      ],
+      [
+        "阮丰",
+        "巴伦",
+        "师徒／六库仙贼",
+        "E28"
+      ],
+      [
+        "周圣",
+        "周蒙",
+        "兄弟／风后奇门",
+        "E21"
+      ],
+      [
+        "周蒙",
+        "王也",
+        "太师爷／师承",
+        "E06"
+      ],
+      [
+        "云龙",
+        "王也",
+        "师徒",
+        "E06"
+      ],
+      [
+        "王也",
+        "陈金魁",
+        "痴迷风后／拜师未果",
+        "E06"
+      ],
+      [
+        "王蔼",
+        "王并",
+        "长辈／王家",
+        "E06"
+      ],
+      [
+        "王蔼",
+        "风天养",
+        "拘灵遣将／王家作保",
+        "E21"
+      ],
+      [
+        "风天养",
+        "风正豪",
+        "祖孙／拘灵遣将",
+        "E21"
+      ],
+      [
+        "风正豪",
+        "风星潼",
+        "父子",
+        "E04"
+      ],
+      [
+        "风正豪",
+        "风莎燕",
+        "父女",
+        "E04"
+      ],
+      [
+        "风星潼",
+        "风莎燕",
+        "兄妹",
+        "E04"
+      ],
+      [
+        "风星潼",
+        "王并",
+        "对手／拘灵遣将",
+        "E06"
+      ],
+      [
+        "诸葛栱",
+        "诸葛青",
+        "父子",
+        "E04"
+      ],
+      [
+        "诸葛青",
+        "诸葛白",
+        "兄弟",
+        "E04"
+      ],
+      [
+        "张灵玉",
+        "夏禾",
+        "恋人／阴五雷之因",
+        "E05"
+      ],
+      [
+        "夏柳青",
+        "吕良",
+        "全性同伴",
+        "E08"
+      ],
+      [
+        "毕渊",
+        "龚庆",
+        "师徒",
+        "E31"
+      ],
+      [
+        "毕渊",
+        "丁嶋安",
+        "启蒙之师",
+        "E31"
+      ],
+      [
+        "龚庆",
+        "田晋中",
+        "潜入／杀害",
+        "E31"
+      ],
+      [
+        "龚庆",
+        "张之维",
+        "代掌门／伏诛",
+        "E05"
+      ],
+      [
+        "许新",
+        "董昌",
+        "师兄弟／三十六贼",
+        "E16"
+      ],
+      [
+        "许新",
+        "无根生",
+        "结义／再遇",
+        "E16"
+      ],
+      [
+        "董昌",
+        "无根生",
+        "结义／拒背叛",
+        "E17"
+      ],
+      [
+        "许新",
+        "张怀义",
+        "三十六贼结义",
+        "E01"
+      ],
+      [
+        "张怀义",
+        "无根生",
+        "结义／超越禁制",
+        "E01"
+      ],
+      [
+        "张楚岚",
+        "徐三、徐四",
+        "上下级／搭档",
+        "E03"
+      ],
+      [
+        "张之维",
+        "陆瑾",
+        "同辈／维护与认可",
+        "E05"
+      ],
+      [
+        "张楚岚",
+        "王也",
+        "求助／情报往来",
+        "E06"
+      ],
+      [
+        "夏柳青",
+        "苑陶",
+        "全性同门",
+        "E05"
+      ],
+      [
+        "丁嶋安",
+        "那如虎",
+        "两豪杰／挚友",
+        "E05"
+      ],
+      [
+        "肖自在",
+        "解空",
+        "师徒",
+        "E07"
+      ],
+      [
+        "巴伦",
+        "夏柳青",
+        "全性旧识",
+        "E10"
+      ],
+      [
+        "谷畸亭",
+        "胡图",
+        "围攻／凭空消失",
+        "E21"
+      ],
+      [
+        "郑子布",
+        "陆瑾",
+        "挚友／通天箓托付",
+        "E22"
+      ],
+      [
+        "杨烈",
+        "许新",
+        "绵山战友／同门",
+        "E16"
+      ]
+    ]
+  };
+
+  // 旧版示例数据指纹，用于把 v1 中用户新增/修改的记录合并进新版
+  const LEGACY = {
+    events: {
+      "E00":["E00","清末民初（约1912年前后，推定）","前史·身世线","四川等地","冯宝宝（阿无）、张之维（早年）","天师府、身世不明","冯宝宝（阿无）在甲申之乱前的早年行踪，来历与身世均不详；张之维年少入龙虎山天师府修行。年份为推定，可按考据修改。","一·甲申前史","一般","待梳理","1912"],
+      "E01":["E01","甲申之乱（1944年前后）","前史·回忆线","龙虎山等多地","张怀义、张之维、冯宝宝（阿无）、三十六贼","天师府、全性、各异人世家","张怀义等八人悟出八奇技，引发异人界大规模追杀与清算；张怀义携炁体源流出逃，冯宝宝在此期间失去记忆并获长生，成为后续一切恩怨的源头。","一·甲申前史","核心","待梳理","1944"],
+      "E02":["E02","现代·开篇","第1话·缘起","大学城、张氏祖坟","张楚岚、冯宝宝、徐三、徐四","哪都通","张楚岚祖父的坟被人盗挖，各路异人找上门；少女冯宝宝突然出现并将他带走，揭开他作为异人的身世。","二·入局哪都通","核心","待梳理","2015"],
+      "E03":["E03","现代·开篇后","哪都通篇","哪都通华北分部","张楚岚、冯宝宝、徐三、徐四","哪都通","徐三徐四招揽张楚岚成为临时工，与冯宝宝搭档执行任务；张楚岚开始接触异人界规则，并暗中追查祖父与冯宝宝的来历。","二·入局哪都通","重要","待梳理","2015"],
+      "E04":["E04","现代·同年","罗天大醮篇","龙虎山·天师府","张楚岚、张灵玉、王也、诸葛青、陆玲珑、张之维","天师府、武当、武侯派、陆家","天师府举办罗天大醮，张楚岚参赛并在与张灵玉一战中显露炁体源流的端倪；王也、诸葛青等各派新秀登场，全性趁机攻山。","三·罗天大醮","核心","待梳理","2016"],
+      "E05":["E05","现代·罗天大醮期间","罗天大醮篇·全性攻山","龙虎山","张之维、夏柳青、苑陶、张楚岚、冯宝宝","天师府、全性","全性多人上山搅局，老天师张之维出手镇压；异人界的势力格局与张楚岚身上的秘密随之被更多十佬关注。","三·罗天大醮","重要","待梳理","2016"],
+      "E06":["E06","现代·罗天大醮后","北京篇／风后奇门","北京","王也、诸葛青、张楚岚、王蔼、王并","武当、武侯派、王家","王也因风后奇门与甲申旧事被王家等势力盯上；诸葛青与王也交手后和解，张楚岚借机理清八奇技与甲申之乱的线索。","四·八奇技线索","重要","待梳理","2017"],
+      "E07":["E07","现代·其后","碧游村篇","碧游村、临时工总部","张楚岚、冯宝宝、王也、诸葛青、马仙洪、张予德、肖自在、王震球、老孟","哪都通、碧游村","马仙洪以神机百炼造出「如花」并收容异人，哪都通召集各地临时工清剿碧游村；战中牵出八奇技与冯宝宝身世的关键线索。","五·碧游村","核心","待梳理","2018"],
+      "E08":["E08","现代·碧游村后","吕家村篇","吕家村","吕良、张楚岚、冯宝宝、吕慈、吕欢、王并","吕家村、哪都通","吕良因明魂术（双全手）之秘被吕家清算并遭重创，逃脱后以双全手展开报复；与张楚岚达成合作，并出手为冯宝宝修补残缺记忆。","六·吕家村","核心","待梳理","2019"],
+      "E09":["E09","现代·其后","唐门篇","唐门","张楚岚、冯宝宝、唐门众人","唐门、哪都通","围绕甲申之乱与唐门旧案的追查展开，张楚岚与冯宝宝继续逼近当年真相与冯宝宝的真实身份。","七·唐门与真相","一般","待梳理","2020"],
+      "E10":["E10","现代·近期","二十四节谷及后续线","二十四节谷等地","张楚岚、冯宝宝、吕良、王也、张灵玉","多方","甲申之乱的核心秘密逐步浮出水面，张楚岚、吕良与冯宝宝各自的选择开始改变各派之间的关系。","七·唐门与真相","重要","待梳理","2021"]
+    },
+    characters: {
+      "C01":["C01","张楚岚","天师府／哪都通（临时工）","冯宝宝（搭档）、张怀义（祖父）、张之维（师公）、张灵玉（同门）、吕良（合作）、王也（朋友）","E01,E02,E03,E04,E06,E07,E08,E09,E10","张怀义之孙、老天师张之维的师侄，表面市井油滑，实则心思缜密；身负炁体源流，为查清甲申之乱与冯宝宝身世而周旋于各方势力之间。"],
+      "C02":["C02","冯宝宝","哪都通（临时工）／身世不明","张楚岚（搭档）、徐三徐四（上级）、吕良（记忆修补）、张怀义（甲申旧识）","E00,E01,E02,E03,E05,E07,E08,E09,E10","哪都通临时工，容貌不老、记忆残缺，甲申之乱前后便已现身；性情淡漠寡言却身手卓绝，是整条主线身世之谜的核心。"],
+      "C03":["C03","吕良","吕家村","吕慈（祖父／决裂）、吕欢（亲属）、张楚岚（合作）、冯宝宝（记忆修补）","E08,E10","吕家村吕慈之孙，身怀明魂术（双全手）；因家族清算遭重创后出走，与张楚岚合作，并为冯宝宝修补记忆。"],
+      "C04":["C04","王也","武当","诸葛青（对手→友）、张楚岚（合作）、周圣（风后奇门一脉）","E04,E06,E07,E10","武当弟子，习得风后奇门，性格慵懒随性；因甲申旧事与八奇技被十佬盯上，与诸葛青由对手成为挚友。"],
+      "C05":["C05","诸葛青","武侯派","王也（对手→友）、诸葛白（族弟）、张楚岚（合作）","E04,E06,E07","武侯派后起之秀，精研八卦术数，自负而坦荡；与王也交手后折服，成为张楚岚一行的助力。"],
+      "C06":["C06","张灵玉","天师府","张之维（师父）、张楚岚（同门／曾对手）、全性（旧怨）","E04,E05,E10","天师府张之维亲传弟子，修习阴五雷；清冷自持，罗天大醮上与张楚岚交手后认出同门渊源。"],
+      "C07":["C07","张之维","天师府（十佬）","张怀义（师弟）、张灵玉（弟子）、张楚岚（师侄）、全性（敌对）","E00,E01,E04,E05","龙虎山老天师，十佬之一，异人界顶尖战力；护持天师府秩序，罗天大醮期间出手镇压全性攻山。"],
+      "C08":["C08","张怀义","天师府","张楚岚（孙子）、张之维（师兄）、冯宝宝（甲申旧识）","E01,E02","张楚岚祖父、张之维师弟，甲申之乱中悟出炁体源流；携秘出逃并托付后事，是张楚岚身世的起点。"],
+      "C09":["C09","吕慈","吕家村（十佬）","吕良（孙子／决裂）、吕家后辈","E08","吕家村掌舵人、十佬之一，手段强硬，为守住明魂术之秘与孙子吕良决裂。"],
+      "C10":["C10","马仙洪","碧游村","张楚岚（敌对）、王也（敌对）、哪都通（敌对）、神机百炼（八奇技）","E07","碧游村村长，神机百炼传人，以造物「如花」收容异人；与哪都通临时工正面冲突。"],
+      "C11":["C11","徐三、徐四","哪都通","张楚岚（临时工）、冯宝宝（临时工）、哪都通总部","E02,E03,E07","哪都通华北分部负责人，招揽张楚岚与冯宝宝成为临时工，是二人进入异人界官方体系的引路人。"],
+      "C12":["C12","夏柳青","全性","苑陶（同门）、张之维（敌对）、天师府（对立）","E05","全性老牌异人，行事乖张，罗天大醮期间参与全性攻山，与天师府立场对立。"],
+      "C13":["C13","吕欢","吕家村","吕良（亲属）、吕慈（长辈）","E08","吕家村子弟，吕良的亲属，卷入明魂术风波之中。"],
+      "C14":["C14","陆玲珑","陆家","陆瑾（祖父）、张楚岚（罗天大醮同场）","E04","陆家后辈，随陆瑾出席罗天大醮，与张楚岚等各派新秀同场。"],
+      "C15":["C15","王蔼","王家","王并（族人）、甲申旧事（牵连）","E06","王家十佬之一，对甲申旧事与八奇技格外上心，北京篇中向王也施压。"],
+      "C16":["C16","王并","王家","王蔼（长辈）、吕良（冲突）","E06,E08","王家子弟，与王蔼同属王家，在吕家村篇与吕良发生冲突。"],
+      "C17":["C17","苑陶","全性","夏柳青（同门）、天师府（对立）","E05","全性异人，与夏柳青同门，参与罗天大醮期间的全性攻山。"]
+    },
+    relations: [
+      ["张楚岚","冯宝宝","搭档／相互守护","E02"],["张楚岚","张怀义","祖孙（炁体源流传承）","E01"],
+      ["张楚岚","张之维","师门长辈／师侄","E04"],["张楚岚","张灵玉","同门（曾为对手）","E04"],
+      ["张楚岚","吕良","合作／盟友","E08"],["冯宝宝","吕良","记忆修补者与被修补者","E08"],
+      ["吕良","吕慈","祖孙 → 决裂","E08"],["吕良","吕欢","亲属／牵连","E08"],
+      ["冯宝宝","徐三、徐四","临时工／上级","E03"],["王也","诸葛青","对手 → 挚友","E06"],
+      ["王也","张楚岚","朋友／情报合作","E06"],
+      ["张楚岚","马仙洪","敌对","E07"],["冯宝宝","张怀义","甲申旧识／身世线索","E01"]
+    ]
+  };
+  const TAB_KEYS = ["matrix","relations"];
+
+  // 人物姓名下方的补充身份：跨派系归属、八奇技、关键经历等
+  const PERSON_SUBTITLES = {
+    "C01":"哪都通临时工助理 · 炁体源流继承人",
+    "C02":"无根生之女 · 首位临时工",
+    "C03":"吕慈曾孙 · 明魂术／双全手",
+    "C04":"风后奇门传人 · 中海集团三少爷",
+    "C05":"武侯奇门全才 · 三昧真火",
+    "C06":"老天师关门弟子 · 阴五雷",
+    "C07":"第六十五代天师 · 一绝顶",
+    "C08":"张楚岚祖父 · 三十六贼 · 炁体源流",
+    "C09":"吕家家主 · 外号疯狗",
+    "C10":"神机百炼 · 曲彤傀儡",
+    "C11":"徐翔长子 · 念动力",
+    "C12":"全性元老 · 神格面具",
+    "C13":"明魂术天才 · 双全手觉醒者",
+    "C14":"陆瑾孙女 · 绝不妥协",
+    "C15":"完整拘灵遣将 · 服灵",
+    "C16":"完整拘灵遣将 · 王家少爷",
+    "C17":"苑金贵之子 · 父仇牵连三一门",
+    "C18":"全性掌门 · 三十六贼结义带头人 · 神明灵",
+    "C19":"甲申记忆守护者 · 守口如瓶",
+    "C20":"三一门幸存者 · 通天箓传人",
+    "C21":"三一门掌门 · 逆生三重",
+    "C22":"全性恶童 · 倒转八方",
+    "C23":"徐三徐四之父 · 冯宝宝收留者",
+    "C24":"哪都通董事长 · 临时工制度推动者",
+    "C25":"蛊身圣童 · 药仙会唯一幸存者",
+    "C26":"陈朵上司 · 华南大区负责人",
+    "C27":"西北临时工 · 操控生命",
+    "C28":"华东临时工 · 解空弟子",
+    "C29":"曜星社社长 · 双全手",
+    "C30":"三十六贼 · 双全手 · 明魂术之源 · 被囚吕家村",
+    "C31":"吕良之兄 · 吕欢之兄",
+    "C32":"全性代掌门 · 毕渊弟子",
+    "C33":"全性四张狂 · 刮骨刀",
+    "C34":"全性元老 · 金凤婆婆",
+    "C35":"两豪杰之一 · 百家艺",
+    "C36":"毕姥爷 · 鬼门针",
+    "C37":"天下会创立者 · 拘灵遣将",
+    "C38":"风正豪之子 · 拘灵遣将",
+    "C39":"风正豪之女 · 空间穿梭",
+    "C40":"三十六贼 · 风后奇门",
+    "C41":"武当当家 · 周圣之弟",
+    "C42":"三十六贼 · 六库仙贼 · 后居纳森岛",
+    "C43":"阮丰传人 · 六库仙贼",
+    "C44":"唐门门长 · 三十六贼",
+    "C45":"术字门十佬 · 执念风后",
+    "C46":"上一代老天师 · 张之维之师",
+    "C47":"张怀义之子 · 张楚岚之父",
+    "C48":"全性前辈 · 李慕玄之师",
+    "C49":"苑陶之父 · 三一门旧怨",
+    "C50":"三十六贼 · 通天箓托付陆瑾",
+    "C51":"三十六贼 · 大罗洞观",
+    "C52":"三十六贼 · 大觋 · 拘灵遣将 · 风正豪祖父",
+    "C53":"三十六贼 · 神机百炼 · 马仙洪先祖",
+    "C54":"原术字门门长 · 谷畸亭执念",
+    "C55":"王也之师 · 武当太极",
+    "C56":"武侯派掌门 · 诸葛青之父",
+    "C57":"诸葛青之弟 · 胆小",
+    "C58":"陆瑾之孙 · 逆生三重",
+    "C59":"湘西柳家 · 早期全性新人",
+    "C60":"全性尸魔 · 三尸",
+    "C61":"唐门门长 · 丹噬",
+    "C62":"三十六贼 · 许新师兄",
+    "C63":"吸古阁十佬 · 两豪杰之一",
+    "C64":"少林十佬 · 肖自在之师",
+    "C65":"徐翔次子 · 阿威十八式",
+    "C66":"绵山之战身死 · 无根生允诺",
+    "C67":"无根生剃度 · 王家带走",
+    "C68":"1940 绵山之战委托人",
+    "C69":"苏赫巴兽之子 · 纳森岛",
+    "C70":"哈日查盖之父 · 散人",
+    "C01":"哪都通员工 · 阳五雷进阶 · 炁体源流／神明灵",
+    "C02":"无根生之女 · 首位临时工 · 身世待解",
+    "C03":"吕慈曾孙 · 完整双全手 · 清除吕家明魂术",
+    "C04":"风后奇门传人 · 王三态 · 中海集团三少爷",
+    "C05":"武侯奇门全才 · 三昧真火 · 公司科级",
+    "C20":"陆家 · 三一门幸存者 · 逆生三重二重巅峰",
+    "C22":"全性「恶童」 · 倒转八方 · 三一门往事讲述者",
+    "C29":"曜星社社长 · 本名赵童童 · 手握四门八奇技",
+    "C30":"济世堂 · 三十六贼 · 双全手 · 吕家明魂术之源",
+    "C42":"三十六贼 · 六库仙贼 · 被曲彤改造为眷属",
+    "C47":"张楚岚之父 · 即「黑管」 · 哪都通临时工 · 炁体源流",
+    "C71":"三一门师叔 · 逆生三重二重",
+    "C72":"三一门弟子 · 血仇导火索",
+    "C73":"左若童弟子 · 后入燕武堂",
+    "C74":"江湖小栈掌柜 · 须臾透满城",
+    "C75":"西南大区临时工 · 神格面具",
+    "C76":"东北大区临时工 · 阳神／黑客「魅影」",
+    "C77":"东北大区负责人 · 出马仙",
+    "C78":"华中大区负责人 · 黑管上级",
+    "C79":"公司刘师兄 · 救二壮阳神",
+    "C80":"纳森岛之王 · 神树意志继承者",
+    "C81":"纳森九卫之一",
+    "C82":"乐园首领 · SP1幸存者",
+    "C83":"贝希摩斯代表 · 纳森岛行动主导",
+    "C84":"曲彤眷属 · 六库仙贼",
+    "C85":"那如虎之师 · 被双全手控制",
+    "C86":"曲彤上根器 · 擤气",
+    "C87":"曲彤上根器 · 自爆未成",
+    "C88":"端木瑛托付者 · 曲彤之母",
+    "C89":"公司董事 · 毕渊之子 · 后依附曲彤",
+    "C90":"唐门门长 · 以身殉道传丹噬",
+    "C91":"鎏金如意 · 魔迂宫参战",
+    "C92":"求真会成员 · 魔迂宫参战",
+    "C93":"单家符箓 · 曲彤眷属",
+    "C94":"曲彤眷属 · 他化自在天魔咒",
+    "C95":"曲彤眷属 · 神机百炼＋点穴",
+    "C96":"曲彤手下 · 魔迂宫围堵",
+    "C97":"曲彤手下 · 魔迂宫围堵",
+    "C98":"天下会贾家 · 魔迂宫参战",
+    "C99":"曲彤眷属 · 神机百炼人偶",
+    "C100":"曲彤眷属 · 纸扎／双全手",
+    "C101":"曲彤眷属 · 剑气",
+    "C102":"曲彤眷属 · 开局败北",
+    "C103":"曲彤眷属 · 拘灵遣将"
+  };
+  const SEED_BIO = {};
+  for(const r of SCHEMA.characters.rows) SEED_BIO[norm(r[0])] = norm(r[5]);
+  function personSubtitle(r){
+    const base = primaryFaction(r[2]);
+    const extra = norm(r[6]).trim();
+    if(extra && extra !== base) return base + " · " + extra;
+    const full = norm(r[2]).trim();
+    if(full && full !== base && !/[／/]/.test(full)) return full;
+    return base;
+  }
+  function seedData(){
+    const out = {};
+    for(const k of Object.keys(SCHEMA)){
+      out[k] = SCHEMA[k].rows.map(r => {
+        const row = r.slice();
+        if(k === "characters" && row.length < SCHEMA.characters.columns.length) row.push(PERSON_SUBTITLES[norm(row[0])] || "");
+        return row;
+      });
+    }
+    return normalize(out);
+  }
+  function norm(v){ return String(v == null ? "" : v); }
+  function relKey(r){ return norm(r[0])+"|"+norm(r[1])+"|"+norm(r[2]); }
+  function sameRow(a,b){ return a.length===b.length && a.every((x,i)=>norm(x)===norm(b[i])); }
+  function guessStage(chapter){
+    const c = norm(chapter);
+    if(/甲申|回忆|前史|锈铁/.test(c)) return "一·甲申前史";
+    if(/哪都通|重逢/.test(c)) return "二·哪都通与重逢";
+    if(/主线2015/.test(c)) return "三·主线2015";
+    if(/主线2016/.test(c)) return "四·主线2016";
+    return "主线";
+  }
+  function guessYear(row){
+    const text = row.slice(0,7).map(norm).join(" ");
+    const m = text.match(/(19\d{2}|20\d{2})/);
+    if(m) return m[1];
+    if(/甲申/.test(text)) return "1944";
+    if(/缘起|哪都通/.test(text)) return "2015";
+    if(/罗天大醮/.test(text)) return "2015";
+    if(/吕家/.test(text)) return "2016";
+    return "2015";
+  }
+  function normalize(obj){
+    const out = {};
+    for(const k of Object.keys(SCHEMA)){
+      const cols = SCHEMA[k].columns.length;
+      out[k] = (Array.isArray(obj[k]) ? obj[k] : []).map(r => {
+        const row = Array.isArray(r) ? r.slice(0,cols) : [];
+        while(row.length < cols) row.push("");
+        if(k==="events"){
+          if(!row[7]) row[7] = guessStage(row[2]);
+          if(!LEVELS.includes(row[8])) row[8] = "一般";
+          if(row[9] !== STATE_DONE) row[9] = "待梳理";
+          if(!/^\d{4}$/.test(norm(row[10]).trim())) row[10] = guessYear(row);
+          else row[10] = norm(row[10]).trim();
+          if(!norm(row[11]).trim() && SEED_SUMMARY[norm(row[0])] === norm(row[6])) row[11] = notesText(norm(row[0]));
+        }
+        if(k==="characters"){
+          const id = norm(row[0]);
+          if(!norm(row[6]).trim() && SEED_BIO[id] === norm(row[5]) && PERSON_SUBTITLES[id]) row[6] = PERSON_SUBTITLES[id];
+        }
+        return row;
+      });
+    }
+    return out;
+  }
+  const $ = id => document.getElementById(id);
+  function toast(msg){
+    const el = $("toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove("show"), 2200);
+  }
+  function save(d){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      $("saveState").textContent = "已保存至本地 · " + new Date().toLocaleTimeString("zh-CN",{hour12:false});
+    }catch(e){ toast("保存失败：浏览器存储不可用或空间已满"); }
+  }
+  // 从 v1 迁移：保留用户新增与修改过的记录，其余以新版考据数据为准
+  function mergeLegacy(oldObj){
+    const merged = seedData();
+    for(const k of ["events","characters","factions"]){
+      const legacyById = LEGACY[k], target = merged[k];
+      const indexById = {}; target.forEach((r,i)=>indexById[norm(r[0])]=i);
+      for(const r of (Array.isArray(oldObj[k]) ? oldObj[k] : [])){
+        if(!Array.isArray(r)) continue;
+        const id = norm(r[0]), oldRow = legacyById[id];
+        if(oldRow && sameRow(r, oldRow)) continue;      // 未改动的旧示例：用新版替换
+        if(indexById[id] !== undefined) target[indexById[id]] = r.slice(0,SCHEMA[k].columns.length);
+        else target.push(r.slice(0,SCHEMA[k].columns.length));
+      }
+    }
+    const legacyRelKeys = new Set(LEGACY.relations.map(relKey));
+    const targetRelKeys = new Set(merged.relations.map(relKey));
+    for(const r of (Array.isArray(oldObj.relations) ? oldObj.relations : [])){
+      if(!Array.isArray(r)) continue;
+      const key = relKey(r);
+      if(legacyRelKeys.has(key)) continue;              // 未改动的旧示例关系
+      if(!targetRelKeys.has(key)){ merged.relations.push(r.slice(0,4)); targetRelKeys.add(key); }
+    }
+    return normalize(merged);
+  }
+
+  // 从 v2 迁移：保留用户新增与修改过的记录，其余以编年史补齐版为准
+  function mergeV2(oldObj){
+    const merged = seedData();
+    for(const k of ["events","characters","factions"]){
+      const legacyById = LEGACY_V2[k], target = merged[k];
+      const indexById = {}; target.forEach((r,i)=>indexById[norm(r[0])]=i);
+      for(const r of (Array.isArray(oldObj[k]) ? oldObj[k] : [])){
+        if(!Array.isArray(r)) continue;
+        const id = norm(r[0]), oldRow = legacyById.find(x=>norm(x[0])===id);
+        if(oldRow && sameRow(r, oldRow)) continue;
+        const out = r.slice(0,SCHEMA[k].columns.length);
+        while(out.length < SCHEMA[k].columns.length) out.push("");
+        if(indexById[id] !== undefined) target[indexById[id]] = out;
+        else target.push(out);
+      }
+    }
+    const legacyRelKeys = new Set(LEGACY_V2.relations.map(relKey));
+    const targetRelKeys = new Set(merged.relations.map(relKey));
+    for(const r of (Array.isArray(oldObj.relations) ? oldObj.relations : [])){
+      if(!Array.isArray(r)) continue;
+      const key = relKey(r);
+      if(legacyRelKeys.has(key)) continue;
+      if(!targetRelKeys.has(key)){ merged.relations.push(r.slice(0,4)); targetRelKeys.add(key); }
+    }
+    return normalize(merged);
+  }
+  // 「三十六贼」是结义称号而非势力，成员各自归属原本门派
+  const BANDIT_FIX = {
+    "C08": {oldSub:"张楚岚祖父 · 炁体源流", sub:"张楚岚祖父 · 三十六贼 · 炁体源流"},
+    "C18": {oldSub:"全性掌门 · 神明灵 · 三十六贼之首", sub:"全性掌门 · 三十六贼结义带头人 · 神明灵"},
+    "C30": {faction:"济世堂", oldSub:"三十六贼 · 双全手 · 明魂术之源", sub:"三十六贼 · 双全手 · 明魂术之源 · 被囚吕家村"},
+    "C40": {faction:"武当"},
+    "C42": {oldSub:"三十六贼 · 六库仙贼", sub:"三十六贼 · 六库仙贼 · 后居纳森岛"},
+    "C50": {faction:"上清"},
+    "C51": {faction:"家传术士"},
+    "C52": {faction:"凉山", oldSub:"三十六贼 · 拘灵遣将 · 风正豪祖父", sub:"三十六贼 · 大觋 · 拘灵遣将 · 风正豪祖父"},
+    "C53": {faction:"天工堂"},
+    "C62": {faction:"唐门"}
+  };
+  function stripTitleFromFactions(obj){
+    const d = normalize(obj);
+    for(const row of d.characters){
+      if(/三十六贼/.test(norm(row[2]))){
+        const cleaned = norm(row[2]).split(/[／/]/).map(x=>x.trim()).filter(x=>x && !/三十六贼/.test(x)).join("／");
+        row[2] = cleaned || "散人";
+        if(!/三十六贼/.test(norm(row[6]))) row[6] = norm(row[6]).trim() ? "三十六贼 · " + norm(row[6]).trim() : "三十六贼";
+      }
+    }
+    for(const row of d.events){
+      if(/三十六贼/.test(norm(row[5]))){
+        row[5] = norm(row[5]).split(/[、,，;；/／]+/).map(x=>x.trim()).filter(x=>x && !/三十六贼/.test(x)).join("、");
+      }
+    }
+    d.factions = d.factions.filter(row => !/三十六贼/.test(norm(row[1])));
+    return d;
+  }
+  function migrateV3(oldObj){
+    const d = normalize(oldObj);
+    for(const row of d.characters){
+      const fx = BANDIT_FIX[norm(row[0])];
+      if(!fx) continue;
+      if(fx.faction && /三十六贼/.test(norm(row[2]))) row[2] = fx.faction;
+      if(fx.sub && (!norm(row[6]).trim() || norm(row[6]).trim() === fx.oldSub)) row[6] = fx.sub;
+    }
+    const clean = stripTitleFromFactions(d);
+    const seed = seedData();
+    const fIdx = {}; clean.factions.forEach((r,i)=>fIdx[norm(r[0])]=i);
+    for(const r of seed.factions){
+      if(fIdx[norm(r[0])] === undefined) clean.factions.push(r.slice());
+      else if(norm(r[0]) === "F16" && /郑子布/.test(norm(clean.factions[fIdx["F16"]][3]))) clean.factions[fIdx["F16"]] = r.slice();
+    }
+    return clean;
+  }
+  // 势力名（全性、王家、哪都通等）是组织称号，不是人物名。
+  // 它们只能出现在派系列，不能充当关系端点、事件参与者、分述标签或人物姓名关系。
+  function knownFactions(obj){
+    const s = new Set(Object.keys(FACTION_COLORS));
+    for(const r of ((obj && obj.factions) || [])){ const n = norm(r[1]).trim(); if(n) s.add(n); }
+    s.add("未分类");
+    return s;
+  }
+  function isFactionName(name, obj){ return knownFactions(obj).has(norm(name).trim()); }
+  function sanitizePersonFields(obj){
+    const d = normalize(obj);
+    const fx = knownFactions(d);
+    const isFx = t => fx.has(norm(t).trim());
+    const labelOf = line => line.split(/[：:]/)[0].trim();
+    d.relations = d.relations.filter(r =>
+      !isFx(r[0]) && !isFx(r[1]) && !/^人物[AB]$/.test(norm(r[0]).trim()));
+    for(const r of d.events){
+      r[4] = splitTokens(r[4]).filter(t => !isFx(t)).join("、");
+      r[11] = norm(r[11]).split("\n").filter(l => l.trim() && !isFx(labelOf(l))).join("\n");
+    }
+    for(const r of d.characters){
+      r[3] = norm(r[3]).split(/[、,，]/).map(x => x.trim())
+        .filter(x => x && !isFx(x.replace(/[（(].*$/,"").trim())).join("、");
+    }
+    return d;
+  }
+  // 早期迁移会把与本地 ID 冲突的示例事件另存为 E100+，造成同一剧情两份事件。
+  // 这里识别这些自动副本，把独有信息并回主事件后删除副本；真正自定义的 E100+ 保留。
+  function eventOverlap(a, b){
+    const A = norm(a).replace(/[\s，。；、：:]/g,""), B = norm(b).replace(/[\s，。；、：:]/g,"");
+    if(!A || !B) return 0;
+    if(A === B || A.includes(B) || B.includes(A)) return 1;
+    const grams = t => { const s = new Set(); for(let i=0;i<t.length-1;i++) s.add(t.slice(i,i+2)); return s; };
+    const ga = grams(A), gb = grams(B), inter = [...ga].filter(x => gb.has(x)).length;
+    return inter / Math.max(1, Math.min(ga.size, gb.size));
+  }
+  function normalizeDuplicateEvents(obj){
+    const d = normalize(obj);
+    const seed = seedData();
+    const extras = d.events.filter(r => /^E([1-9]\d{2,})$/.test(norm(r[0]).trim()));
+    if(!extras.length) return d;
+    const drop = new Set();
+    for(const x of extras){
+      let best = null, score = 0;
+      for(const s of seed.events){
+        if(norm(s[10]) !== norm(x[10])) continue;
+        const v = eventOverlap(x[6], s[6]);
+        if(v > score){ score = v; best = s; }
+      }
+      if(!best || score < 0.75) continue;   // 与示例剧情不重合，视为用户自定义事件
+      const main = d.events.find(r => norm(r[0]) === norm(best[0]) && !drop.has(r))
+        || d.events.find(r => r !== x && !drop.has(r) && norm(r[10]) === norm(x[10])
+            && eventOverlap(r[6], x[6]) >= 0.75);
+      if(!main) continue;
+      for(let i=1;i<main.length;i++){
+        if(!norm(main[i]).trim() && norm(x[i]).trim()) main[i] = norm(x[i]);
+      }
+      if(norm(main[11]).trim() && norm(x[11]).trim() && main[11] !== x[11]){
+        const have = new Set(norm(main[11]).split("\n").map(l => l.split(/[：:]/)[0].trim()));
+        const extra = norm(x[11]).split("\n")
+          .filter(l => l.trim() && !have.has(l.split(/[：:]/)[0].trim()));
+        if(extra.length) main[11] = norm(main[11]) + "\n" + extra.join("\n");
+      }
+      drop.add(x);
+    }
+    if(drop.size) d.events = d.events.filter(r => !drop.has(r));
+    return d;
+  }
+  // E49（纳森岛篇）已并入 E10（秦岭山谷与纳森岛篇），旧数据自动合并去重
+  function normalizeE10E49(obj){
+    const merged = seedData().events.find(r => norm(r[0]) === "E10");
+    const events = obj.events.filter(r => norm(r[0]) !== "E49");
+    let insertAt = -1, hasMerged = false;
+    for(let i = 0; i < events.length; i++){
+      if(norm(events[i][0]) !== "E10") continue;
+      const isMerged = /纳森岛/.test(norm(events[i][2]) + norm(events[i][6]) + norm(events[i][11]));
+      if(isMerged && !hasMerged){ hasMerged = true; insertAt = i; }
+      else { events.splice(i, 1); i--; }
+    }
+    if(!hasMerged){
+      if(insertAt < 0) insertAt = events.length;
+      events.splice(insertAt, 0, merged.slice());
+    }
+    obj.events = events;
+    return obj;
+  }
+  // 合并后续篇章（三一门往事／二十四节谷／纳森岛／双全手／魔迂宫）到已有本地数据
+  function mergeNewChapters(obj){
+    const seed = seedData();
+    const d = normalize(obj);
+    const normName = s => norm(s).replace(/^黑管儿$/, "张予德").trim();
+    // 统一旧称「黑管儿」为「张予德」，避免同一人物在关系图中分叉
+    for(const key of ["events","characters","relations","factions"]){
+      for(const row of d[key]){
+        for(let i=0;i<row.length;i++){
+          if(typeof row[i] === "string" && row[i].includes("黑管儿")) row[i] = row[i].split("黑管儿").join("张予德");
+        }
+      }
+    }
+    // 补入新派系
+    const fIds = new Set(d.factions.map(r => norm(r[0])));
+    const fNames = new Set(d.factions.map(r => norm(r[1])));
+    for(const r of seed.factions){
+      if(!fIds.has(norm(r[0])) && !fNames.has(norm(r[1]))) d.factions.push(r.slice());
+    }
+    // 补入新人物
+    const cIds = new Set(d.characters.map(r => norm(r[0])));
+    const cNames = new Set(d.characters.map(r => norm(r[1])));
+    for(const r of seed.characters){
+      if(!cIds.has(norm(r[0])) && !cNames.has(norm(r[1]))) d.characters.push(r.slice());
+      else if(norm(r[6])){
+        const cur = d.characters.find(x => norm(x[1]) === norm(r[1]));
+        if(cur && !norm(cur[6]).trim()) cur[6] = norm(r[6]);
+      }
+    }
+    // 补入新事件：ID 冲突且内容不同则改用 E100+ 另存用户事件
+    const eIds = new Set(d.events.map(r => norm(r[0])));
+    for(const r of seed.events){
+      if(!NEW_EVENT_IDS.has(norm(r[0]))) continue;
+      if(!eIds.has(norm(r[0]))){
+        d.events.push(r.slice());
+        eIds.add(norm(r[0]));
+      } else {
+        // 该 ID 已被本地记录占用：保留用户记录，仅补全空缺字段，不再生成重复副本
+        const cur = d.events.find(x => norm(x[0]) === norm(r[0]));
+        if(cur && norm(cur[6]) !== norm(r[6])){
+          for(let i=1;i<cur.length;i++){
+            if(!norm(cur[i]).trim() && norm(r[i]).trim()) cur[i] = norm(r[i]);
+          }
+        }
+      }
+    }
+    // 补入新关系（按人物A＋人物B＋关系类型去重）
+    const relKey = r => [normName(r[0]), normName(r[1]), norm(r[2])].join("|");
+    const rSet = new Set(d.relations.map(relKey));
+    for(const r of seed.relations){
+      const k = relKey(r);
+      if(!rSet.has(k)){ d.relations.push(r.slice()); rSet.add(k); }
+    }
+    // 补入新人物分述（仅当本地事件确为同一条示例事件）
+    for(const r of seed.events){
+      if(!NEW_EVENT_IDS.has(norm(r[0]))) continue;
+      const cur = d.events.find(x => norm(x[0]) === norm(r[0]));
+      if(cur && !norm(cur[11]).trim() && norm(cur[6]).trim() === norm(r[6]).trim()) cur[11] = norm(r[11]);
+    }
+    return sanitizePersonFields(normalizeDuplicateEvents(d));
+  }
+  const NEW_EVENT_IDS = new Set(["E50","E51","E52","E53","E54","E55","E56","E57","E58","E59"]);
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const d = sanitizePersonFields(mergeNewChapters(normalizeE10E49(stripTitleFromFactions(JSON.parse(raw)))));
+        if(JSON.stringify(d) !== raw) save(d);   // 旧格式自动补齐字段并写回
+        return d;
+      }
+      const v7Raw = localStorage.getItem(V7_KEY);
+      if(v7Raw){
+        const merged = sanitizePersonFields(mergeNewChapters(normalizeE10E49(stripTitleFromFactions(JSON.parse(v7Raw)))));
+        save(merged);
+        return merged;
+      }
+      const v6Raw = localStorage.getItem(V6_KEY);
+      if(v6Raw){
+        const merged = sanitizePersonFields(mergeNewChapters(normalizeE10E49(stripTitleFromFactions(JSON.parse(v6Raw)))));
+        save(merged);
+        return merged;
+      }
+      const v5Raw = localStorage.getItem(V5_KEY);
+      if(v5Raw){
+        const merged = mergeNewChapters(normalizeE10E49(stripTitleFromFactions(JSON.parse(v5Raw))));
+        save(merged);
+        return merged;
+      }
+      const v4Raw = localStorage.getItem(V4_KEY);
+      if(v4Raw){
+        const merged = mergeNewChapters(normalizeE10E49(stripTitleFromFactions(JSON.parse(v4Raw))));
+        save(merged);
+        return merged;
+      }
+      const v3Raw = localStorage.getItem(V3_KEY);
+      if(v3Raw){
+        const merged = mergeNewChapters(normalizeE10E49(migrateV3(JSON.parse(v3Raw))));
+        save(merged);
+        return merged;
+      }
+      const v2Raw = localStorage.getItem(V2_KEY);
+      if(v2Raw){
+        const merged = mergeNewChapters(normalizeE10E49(mergeV2(JSON.parse(v2Raw))));
+        save(merged);
+        return merged;
+      }
+      const legacyRaw = localStorage.getItem(LEGACY_KEY);
+      if(legacyRaw){
+        const merged = mergeNewChapters(normalizeE10E49(mergeLegacy(JSON.parse(legacyRaw))));
+        save(merged);
+        return merged;
+      }
+    }catch(e){ console.warn("读取本地数据失败，使用示例数据", e); }
+    const d = seedData(); save(d); return d;
+  }
+
+  let data = load();
+  let active = "matrix";
+  let query = "", graphQuery = "";
+  let matrixView = "full";
+  let yearStart = 1900, yearEnd = 2016;
+  const appearanceCursor = {};
+  let editing = null;
+  let relListOpen = false;
+  function esc(s){ return norm(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function primaryFaction(s){
+    const f = norm(s).split(/[／/]/)[0].replace(/[（(][^）)]*[）)]/g,"").trim();
+    return f || "未分类";
+  }
+  function factionColor(f){ return FACTION_COLORS[f] || "#8a8378"; }
+  function splitNames(s){
+    return norm(s).replace(/[（(][^）)]*[）)]/g," ").split(/[、,，;；/／\s]+/).filter(Boolean);
+  }
+  function personInEvent(person, participants){
+    const tokens = splitNames(person), names = splitNames(participants);
+    return tokens.some(t => names.some(n => n === t || n.includes(t) || t.includes(n)));
+  }
+  // 只取事件分述中属于该人物的一段；未填写分述的单人事件才回退为完整摘要
+  function personBrief(r, person){
+    const notes = norm(r[11]);
+    if(notes){
+      for(const line of notes.split(/[\n｜|]+/)){
+        const m = line.trim().match(/^([^：:]+)[：:]([\s\S]*)$/);
+        if(m && personInEvent(person, m[1])) return m[2].trim();
+      }
+    }
+    return norm(r[6]);
+  }
+  function eventYear(r){ return parseInt(norm(r[10]),10) || 0; }
+  function firstYearOf(person){
+    const ys = data.events.filter(e => personInEvent(person, e[4])).map(eventYear).filter(y=>y>0);
+    return ys.length ? Math.min(...ys) : 9999;
+  }
+  function renderTabs(){
+    $("tabs").innerHTML =
+      `<button class="tab ${active==="matrix"?"active":""}" data-tab="matrix">人物年表<span class="badge">${data.characters.length}</span></button>` +
+      `<button class="tab ${active==="relations"?"active":""}" data-tab="relations">关系表<span class="badge">${data.relations.length}</span></button>`;
+  }
+
+  /* ---------- 人物年表 ---------- */
+  function matrixYears(){
+    const years = data.events.map(eventYear).filter(y => y > 0);
+    const minY = years.length ? Math.min(...years) : 1900;
+    const maxY = years.length ? Math.max(...years) : 2016;
+    yearStart = Math.max(1900, Math.min(2100, yearStart || minY));
+    yearEnd = Math.max(yearStart, Math.min(2100, yearEnd || maxY));
+    $("yearStart").value = yearStart; $("yearEnd").value = yearEnd;
+    if(matrixView === "compact") return [...new Set(years)].filter(y => y>=yearStart && y<=yearEnd).sort((a,b)=>a-b);
+    const out = []; for(let y=yearStart; y<=yearEnd; y++) out.push(y); return out;
+  }
+  function jumpToAppearance(tr){
+    const idx = tr.dataset.personRow;
+    const cells = [...tr.querySelectorAll("td.cell.has-event")];
+    if(!cells.length){ toast("该人物在当前年份范围内暂无记载事件"); return; }
+    const prev = appearanceCursor[idx];
+    const next = prev === undefined ? 0 : (prev + 1) % cells.length;
+    appearanceCursor[idx] = next;
+    const target = cells[next], scroll = $("tableScroll");
+    const srect = scroll.getBoundingClientRect(), rect = target.getBoundingClientRect(), trect = tr.getBoundingClientRect();
+    const left = Math.max(0, scroll.scrollLeft + rect.left - srect.left - 158 - 12);
+    if(scroll.scrollTo) scroll.scrollTo({ left, behavior: "smooth" }); else scroll.scrollLeft = left;
+    if(trect.top < srect.top) scroll.scrollTop += trect.top - srect.top;
+    else if(trect.bottom > srect.bottom) scroll.scrollTop += trect.bottom - srect.bottom;
+    target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+    const nameEl = tr.querySelector(".person-name");
+    toast(`${nameEl ? nameEl.textContent : "人物"} · ${target.dataset.year}年（第 ${next + 1}/${cells.length} 次出场）`);
+  }
+  function renderMatrix(){
+    for(const k in appearanceCursor) delete appearanceCursor[k];
+    $("matrixBar").classList.add("show"); $("graphBar").classList.remove("show");
+    $("graphArea").classList.remove("show"); $("tableScroll").style.display=""; $("search").style.display="";
+    const years = matrixYears();
+    const q = query.toLowerCase();
+    const people = data.characters.map((r,i)=>({r,i})).filter(({r}) => !q || r.some(c => norm(c).toLowerCase().includes(q)));
+    const groups = {};
+    for(const p of people){ const f = primaryFaction(p.r[2]); (groups[f] = groups[f] || []).push({...p, first:firstYearOf(p.r[1])}); }
+    const sortedGroups = Object.entries(groups).map(([name,items]) => {
+      items.sort((a,b)=> a.first - b.first || a.i - b.i);
+      return {name, items, first:Math.min(...items.map(x=>x.first))};
+    }).sort((a,b)=> a.first - b.first || a.name.localeCompare(b.name,"zh-CN"));
+    const yearHasEvent = {}, yearChapter = {}, yearHasCore = {};
+    for(const y of years){
+      const evs = data.events.filter(e => eventYear(e) === y);
+      yearHasEvent[y] = evs.length > 0;
+      yearHasCore[y] = evs.some(e => e[8] === "核心");
+      yearChapter[y] = [...new Set(evs.map(e => norm(e[2]).trim()).filter(Boolean))].join("／");
+    }
+    let head = `<thead><tr><th class="corner">人物 / 年份</th>` +
+      years.map(y => `<th class="year ${yearHasEvent[y]?"has-event":""} ${yearHasCore[y]?"key-year":""}" title="${esc(yearChapter[y])}">${y}${yearHasCore[y]?'<span class="yr-tag">★</span>':""}</th>`).join("") +
+      `</tr><tr><th class="corner">派系 · 按登场顺序</th>` +
+      years.map(y => `<th class="year">${esc(yearChapter[y])}</th>`).join("") + `</tr></thead>`;
+    let body = "";
+    for(const g of sortedGroups){
+      body += `<tr class="group-row"><td class="name-col">${esc(g.name)} <span style="color:#9a9387;font-weight:400">· ${g.items.length} 人</span></td><td class="group-bar" colspan="${years.length}"></td></tr>`;
+      for(const p of g.items){
+        const cells = years.map(y => {
+          const evs = data.events.map((r,i)=>({r,i})).filter(({r}) => eventYear(r)===y && personInEvent(p.r[1], r[4]));
+          const cls = "cell" + (evs.length ? " has-event" : "") + (yearHasCore[y] ? " key-cell" : "");
+          if(!evs.length) return `<td class="${cls}" data-person="${p.i}" data-year="${y}"><button class="cell-add" data-add-year="${y}" data-add-person="${p.i}" title="记录 ${esc(p.r[1])} 在 ${y} 年的事件">+</button></td>`;
+          return `<td class="${cls}" data-person="${p.i}" data-year="${y}">` + evs.map(({r,i}) => {
+            const lv = norm(r[8]), lvCls = lv==="核心" ? "core" : lv==="重要" ? "important" : "";
+            const detail = personBrief(r, p.r[1]);
+            return `<div class="ev-item ${lvCls}" data-event-index="${i}" title="${esc(r[2])}｜${esc(detail.replace(/\s+/g," "))}"><span class="ev-text">${esc(detail)}</span></div>`;
+          }).join("") + `</td>`;
+        }).join("");
+        body += `<tr data-person-row="${p.i}"><td class="name-col"><span class="person-name">${esc(p.r[1])}</span><span class="person-faction" title="${esc(personSubtitle(p.r))}">${esc(personSubtitle(p.r))}</span></td>${cells}</tr>`;
+      }
+    }
+    if(!body) body = `<tr><td colspan="${years.length+1}" class="empty">没有符合条件的人物</td></tr>`;
+    $("table").className = "matrix";
+    $("table").innerHTML = head + `<tbody>${body}</tbody>`;
+    $("countInfo").textContent = `人物年表：${sortedGroups.length} 个派系 · ${people.length} 位人物 · ${years.length} 个年份列（${years.filter(y=>yearHasEvent[y]).length} 年有记载）`;
+    $("tipInfo").textContent = "提示：点人物行可依次跳到其每次出场年份；姓名下方小字为补充身份（可在关系网「编辑资料」修改）；点卡片可编辑，点空白格「+」可补记事件";
+    $("addBtn").textContent = "+ 新增事件";
+    $("tableScroll").scrollTop = 0;
+  }
+
+  /* ---------- 动态关系网图 ---------- */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const W = 1400, H = 760;
+  let gNodes = [], gEdges = [], focusName = null, pinnedName = null, dragging = null, animId = null, tickCount = 0;
+  function svgEl(tag, attrs){
+    const el = document.createElementNS(SVG_NS, tag);
+    for(const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function focusRelationList(name){
+    return data.relations.map((r,i)=>({r,i})).filter(({r}) => r[0]===name || r[1]===name)
+      .map(({r,i}) => ({other: r[0]===name ? r[1] : r[0], type: r[2], ev: r[3], index: i}));
+  }
+  function buildGraph(){
+    const svg = $("graphSvg"); svg.innerHTML = "";
+    const names = [];
+    const fx = knownFactions(data), isFx = n => fx.has(norm(n).trim());
+    for(const r of data.characters) if(!isFx(r[1]) && !names.includes(r[1])) names.push(r[1]);
+    for(const r of data.relations){
+      for(const n of [r[0], r[1]]) if(!isFx(n) && !names.includes(n)) names.push(n);
+    }
+    const charBy = {}; for(const r of data.characters) charBy[r[1]] = r;
+    const factions = [...new Set(names.map(n => charBy[n] ? primaryFaction(charBy[n][2]) : (FACTION_COLORS[n] ? n : "未分类")))];
+    const clusters = {};
+    factions.forEach((f,i) => {
+      const a = (i / Math.max(factions.length,1)) * Math.PI * 2 - Math.PI/2;
+      clusters[f] = {x: W/2 + Math.cos(a)*400, y: H/2 + Math.sin(a)*250};
+    });
+    gNodes = names.map((name,i) => {
+      const f = charBy[name] ? primaryFaction(charBy[name][2]) : (FACTION_COLORS[name] ? name : "未分类");
+      const c = clusters[f] || {x:W/2,y:H/2};
+      const a = i * 2.39996;
+      return { name, faction:f, color:factionColor(f), char:charBy[name]||null,
+        x: Math.max(60, Math.min(W-60, c.x + Math.cos(a)*45)),
+        y: Math.max(50, Math.min(H-50, c.y + Math.sin(a)*45)),
+        vx:0, vy:0, deg:0, r:20 };
+    });
+    const nodeBy = {}; gNodes.forEach(n=>nodeBy[n.name]=n);
+    gEdges = data.relations.map((r,i) => ({a:nodeBy[r[0]], b:nodeBy[r[1]], r, index:i})).filter(e=>e.a && e.b);
+    gEdges.forEach(e=>{ e.a.deg++; e.b.deg++; });
+    gNodes.forEach(n => { n.r = 18 + Math.min(n.deg,10)*0.9; });
+    const edgeLayer = svgEl("g",{id:"edges"}), labelLayer = svgEl("g",{id:"labels"}), nodeLayer = svgEl("g",{id:"nodes"});
+    gEdges.forEach(e => {
+      e.line = svgEl("line",{class:"edge"});
+      e.label = svgEl("text",{class:"edge-label"}); e.label.textContent = norm(e.r[2]).slice(0,12);
+      edgeLayer.appendChild(e.line); labelLayer.appendChild(e.label);
+    });
+    gNodes.forEach(n => {
+      const g = svgEl("g",{class:"node","data-name":n.name});
+      const inner = svgEl("g",{class:"node-scale"});
+      inner.appendChild(svgEl("circle",{class:"halo",r:n.r+6}));
+      inner.appendChild(svgEl("circle",{class:"main",r:n.r,fill:"#fff",stroke:n.color}));
+      const t = svgEl("text",{}); t.textContent = n.name; inner.appendChild(t);
+      g.appendChild(inner); nodeLayer.appendChild(g); n.el = g;
+      g.addEventListener("mouseenter", () => setFocus(n.name));
+      g.addEventListener("mouseleave", () => setFocus(pinnedName));
+      g.addEventListener("click", ev => {
+        ev.stopPropagation();
+        pinnedName = (pinnedName === n.name) ? null : n.name;
+        setFocus(pinnedName || n.name);
+      });
+      g.addEventListener("mousedown", ev => { ev.stopPropagation(); dragging = n; n.fixed = true; svg.style.cursor = "grabbing"; });
+    });
+    svg.appendChild(edgeLayer); svg.appendChild(labelLayer); svg.appendChild(nodeLayer);
+    svg.addEventListener("mousemove", ev => { if(dragging) dragTo(ev); });
+    svg.addEventListener("click", () => { pinnedName=null; setFocus(null); });
+    tickCount = 0; drawGraph(); renderLegend(); updateGraphClasses(); renderGraphInfo(); startAnim();
+  }
+  function dragTo(ev){
+    const p = $("graphSvg").createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+    const ctm = $("graphSvg").getScreenCTM(); if(!ctm) return;
+    const q = p.matrixTransform(ctm.inverse());
+    dragging.x = Math.max(35, Math.min(W-35, q.x)); dragging.y = Math.max(30, Math.min(H-30, q.y));
+    dragging.vx = 0; dragging.vy = 0; drawGraph();
+  }
+  function stepPhysics(){
+    const repulse = 4200;
+    for(let i=0;i<gNodes.length;i++){
+      const a = gNodes[i];
+      for(let j=i+1;j<gNodes.length;j++){
+        const b = gNodes[j];
+        let dx = b.x-a.x, dy = b.y-a.y, d2 = dx*dx+dy*dy;
+        if(d2 < 1){ dx=1; dy=0; d2=1; }
+        const d = Math.sqrt(d2), f = repulse / d2;
+        const fx = dx/d*f, fy = dy/d*f;
+        a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+      }
+    }
+    for(const e of gEdges){
+      const dx = e.b.x-e.a.x, dy = e.b.y-e.a.y;
+      const d = Math.max(1, Math.sqrt(dx*dx+dy*dy));
+      const f = (d - 115) * 0.011;
+      const fx = dx/d*f, fy = dy/d*f;
+      e.a.vx += fx; e.a.vy += fy; e.b.vx -= fx; e.b.vy -= fy;
+    }
+    const byF = {};
+    for(const n of gNodes){ (byF[n.faction] = byF[n.faction] || []).push(n); }
+    for(const arr of Object.values(byF)){
+      if(arr.length < 2) continue;
+      const cx = arr.reduce((s,n)=>s+n.x,0)/arr.length, cy = arr.reduce((s,n)=>s+n.y,0)/arr.length;
+      for(const n of arr){ n.vx += (cx-n.x)*0.009; n.vy += (cy-n.y)*0.009; }
+    }
+    for(const n of gNodes){
+      n.vx += (W/2 - n.x) * 0.0010; n.vy += (H/2 - n.y) * 0.0010;
+      n.vx *= 0.84; n.vy *= 0.84;
+    }
+    for(const n of gNodes){
+      if(n.fixed) continue;
+      const wobble = tickCount < 120 ? 0 : 0.010;
+      n.vx += Math.sin(tickCount*0.018 + n.r) * wobble;
+      n.vy += Math.cos(tickCount*0.015 + n.r) * wobble;
+      n.x = Math.max(38, Math.min(W-38, n.x + n.vx));
+      n.y = Math.max(32, Math.min(H-32, n.y + n.vy));
+    }
+    tickCount++;
+  }
+  function drawGraph(){
+    for(const n of gNodes) n.el.setAttribute("transform", `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`);
+    for(const e of gEdges){
+      e.line.setAttribute("x1",e.a.x.toFixed(1)); e.line.setAttribute("y1",e.a.y.toFixed(1));
+      e.line.setAttribute("x2",e.b.x.toFixed(1)); e.line.setAttribute("y2",e.b.y.toFixed(1));
+      e.label.setAttribute("x",((e.a.x+e.b.x)/2).toFixed(1));
+      e.label.setAttribute("y",((e.a.y+e.b.y)/2 - 4).toFixed(1));
+    }
+  }
+  function startAnim(){
+    if(animId) cancelAnimationFrame(animId);
+    const loop = () => { if(!focusName) stepPhysics(); drawGraph(); animId = requestAnimationFrame(loop); };
+    animId = requestAnimationFrame(loop);
+  }
+  function setFocus(name){ focusName = name; updateGraphClasses(); renderGraphInfo(); }
+  function updateGraphClasses(){
+    const neighbors = new Set();
+    if(focusName) for(const e of gEdges){
+      if(e.a.name===focusName) neighbors.add(e.b.name);
+      if(e.b.name===focusName) neighbors.add(e.a.name);
+    }
+    const hit = graphQuery ? graphQuery.toLowerCase() : "";
+    for(const n of gNodes){
+      n.el.classList.toggle("focus", n.name===focusName);
+      n.el.classList.toggle("neighbor", neighbors.has(n.name));
+      n.el.classList.toggle("dim", !!focusName && n.name!==focusName && !neighbors.has(n.name));
+      n.el.classList.toggle("search-hit", !!hit && !focusName && n.name.toLowerCase().includes(hit));
+    }
+    for(const e of gEdges){
+      const act = !!focusName && (e.a.name===focusName || e.b.name===focusName);
+      e.line.classList.toggle("active", act);
+      e.line.classList.toggle("dim", !!focusName && !act);
+      e.label.classList.toggle("active", act);
+    }
+  }
+  function renderLegend(){
+    $("graphLegend").innerHTML = [...new Set(gNodes.map(n=>n.faction))].map(f =>
+      `<span class="legend-item"><i style="background:${factionColor(f)}"></i>${esc(f)}</span>`).join("");
+  }
+  function renderGraphInfo(){
+    const box = $("graphInfo");
+    if(!focusName){
+      const node = gNodes.find(n=>graphQuery && n.name.toLowerCase().includes(graphQuery.toLowerCase()));
+      if(node){ setFocus(node.name); return; }
+      box.innerHTML =
+        `<div class="info-eyebrow">关系网概览</div><div class="info-head"><h3>人物关系图</h3></div>` +
+        `<p class="bio">共 ${data.characters.length} 位人物、${data.relations.length} 条关系、${new Set(gNodes.map(n=>n.faction)).size} 个派系。将鼠标移到任意人物节点上，节点会放大并展示该人物介绍与直接关系人物；点击节点可固定查看。</p>` +
+        `<div class="info-sec"><label>派系配色</label><div class="legend-wrap">${$("graphLegend").innerHTML}</div></div>`;
+      return;
+    }
+    const n = gNodes.find(x=>x.name===focusName);
+    if(!n){ box.innerHTML = ""; return; }
+    const rels = focusRelationList(focusName);
+    const evs = n.char ? splitNames(n.char[4]).slice(0,12) : [];
+    box.innerHTML =
+      `<div class="info-eyebrow">人物档案${pinnedName===focusName?" · 已固定":""}</div>` +
+      `<div class="info-head"><span class="info-dot" style="background:${n.color}"></span><h3>${esc(n.name)}</h3><span class="pill">${esc(n.faction)}</span></div>` +
+      `<p class="bio">${esc(n.char && n.char[5] ? n.char[5] : "暂无人物简介，可点击「收录为人物」补充资料。")}</p>` +
+      (n.char && n.char[3] ? `<div class="info-sec"><label>关键关系（备注）</label><p>${esc(n.char[3])}</p></div>` : "") +
+      (evs.length ? `<div class="info-sec"><label>关键事件ID</label><div class="event-tags">${evs.map(e=>`<button class="event-tag" data-goto-event="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>` : "") +
+      `<div class="info-sec"><label>关系人物（${rels.length}）</label>` +
+        (rels.length ? `<ul class="rel-people">${rels.map(x => {
+          const target = gNodes.find(y=>y.name===x.other);
+          return `<li data-focus-person="${esc(x.other)}"><span class="mini-dot" style="background:${target?target.color:"#8a8378"}"></span><strong>${esc(x.other)}</strong><span class="rel-type" title="${esc(x.type)}">${esc(x.type)}</span><span class="rel-ev">${esc(x.ev)}</span></li>`;
+        }).join("")}</ul>` : `<p>暂无直接关系记录</p>`) + `</div>` +
+      `<div class="info-actions"><button class="btn" data-info-act="matrix">在人物年表中查看</button>` +
+      (n.char ? `<button class="btn" data-info-act="edit" data-char-index="${data.characters.indexOf(n.char)}">编辑资料</button>` : `<button class="btn" data-info-act="addperson">收录为人物</button>`) + `</div>`;
+  }
+  function renderRelationList(){
+    const box = $("relList"), show = relListOpen && active === "relations";
+    box.classList.toggle("show", show); $("relListBtn").classList.toggle("primary", show);
+    if(!show) return;
+    box.innerHTML = `<h4>关系明细（共 ${data.relations.length} 条）</h4><table><thead><tr><th>人物A</th><th>人物B</th><th>关系类型</th><th>变化事件ID</th><th>操作</th></tr></thead><tbody>` +
+      data.relations.map((r,i) => `<tr><td><span class="ref-link" data-focus-person="${esc(r[0])}">${esc(r[0])}</span></td><td><span class="ref-link" data-focus-person="${esc(r[1])}">${esc(r[1])}</span></td>` +
+        `<td class="wrap">${esc(r[2])}</td><td class="id-cell">${esc(r[3])}</td>` +
+        `<td class="ops" style="position:static;box-shadow:none"><button data-rel-edit="${i}">编辑</button><button class="del" data-rel-del="${i}">删除</button></td></tr>`).join("") + `</tbody></table>`;
+  }
+
+  function nextId(prefix, rows){
+    let max = 0;
+    for(const r of rows){
+      const m = norm(r[0]).trim().match(new RegExp("^" + prefix + "(\\d+)$", "i"));
+      if(m) max = Math.max(max, parseInt(m[1], 10));
+    }
+    return prefix + String(max + 1).padStart(2, "0");
+  }
+  function splitTokens(s){ return String(s == null ? "" : s).split(/[、,，／/;；]+/).map(x => x.trim()).filter(Boolean); }
+  function optionValues(list, extra){
+    const seen = new Set(), out = [];
+    for(const v of (list || []).concat(extra || [])){
+      const t = norm(v).trim();
+      if(t && !seen.has(t)){ seen.add(t); out.push(t); }
+    }
+    return out;
+  }
+  function yearOptions(){
+    const set = new Set();
+    const end = Math.max(new Date().getFullYear() + 4, 2020);
+    for(let y = 1890; y <= end; y++) set.add(y);
+    data.events.forEach(r => { const y = parseInt(norm(r[10]), 10); if(y) set.add(y); });
+    return [...set].sort((a,b) => a - b);
+  }
+  function timeOptions(){
+    const out = yearOptions().map(y => y + "年");
+    const extra = data.events.map(r => norm(r[1]).trim()).filter(v => v && !/^\d{4}年$/.test(v));
+    return optionValues(out, extra);
+  }
+  function pickerOptions(kind){
+    if(kind === "character"){
+      const fx = knownFactions(data);
+      return optionValues(
+        data.characters.map(r => norm(r[1]).trim()),
+        data.events.flatMap(r => splitTokens(r[4]))
+          .concat(data.relations.flatMap(r => [norm(r[0]).trim(), norm(r[1]).trim()]))
+      ).filter(x => !fx.has(x) && !/^人物[AB]$/.test(x));
+    }
+    return optionValues(
+      data.factions.map(r => norm(r[1]).trim()),
+      data.events.flatMap(r => splitTokens(r[5]))
+        .concat(data.characters.map(r => primaryFaction(r[2])))
+        .concat(["未分类"])
+    );
+  }
+  function pickerHtml(field, label, options, selected, mode, newKind){
+    const single = mode === "single", kind = newKind || (field === 4 ? "character" : "faction");
+    const cur = norm(selected).trim();
+    if(single && cur && !options.includes(cur)) options = options.concat([cur]);
+    const sel = single ? new Set(cur ? [cur] : []) : new Set(splitTokens(selected));
+    const inputType = single ? "radio" : "checkbox";
+    const noneOpt = single ? `<label class="picker-opt ${cur?"":"checked"}" data-opt=""><input type="${inputType}" class="picker-opt-input" name="pick-${field}" ${cur?"":"checked"}>不填</label>` : "";
+    const miniFields = kind === "character"
+      ? `<input type="text" data-new-name placeholder="新人物姓名"><select data-new-faction>${data.factions.map(r => `<option value="${esc(r[1])}">${esc(r[1])}</option>`).join("")}<option value="未分类">未分类</option></select><input type="text" data-new-bio placeholder="简介（可选）">`
+      : `<input type="text" data-new-name placeholder="新派系名称"><input type="text" data-new-stance placeholder="立场（可选）">`;
+    return `<input type="hidden" id="f${field}" value="${esc(selected)}">` +
+      `<div class="picker ${single?"single":""}" data-picker="${field}" ${single?'data-single="1"':""} data-new-kind="${kind}">` +
+        `<div class="picker-bar"><input type="text" class="picker-filter" placeholder="筛选${label}…"><button type="button" data-mini-toggle="${field}">+ 新建${label}</button></div>` +
+        `<div class="picker-list">` + noneOpt +
+          options.map(o => `<label class="picker-opt ${sel.has(o)?"checked":""}" data-opt="${esc(o)}"><input type="${inputType}" class="picker-opt-input" ${single?`name="pick-${field}" `:""}${sel.has(o)?"checked":""}>${esc(o)}</label>`).join("") +
+          (!options.length && !single ? `<span class="picker-empty">暂无可选项</span>` : "") +
+        `</div>` +
+        `<div class="mini-add" data-mini="${field}">` + miniFields +
+          `<button type="button" class="save" data-mini-save="${field}">保存</button><button type="button" data-mini-cancel="${field}">取消</button>` +
+        `</div>` +
+      `</div>`;
+  }
+  function syncPicker(field){
+    const box = $("form").querySelector(`[data-picker="${field}"]`);
+    if(!box) return;
+    const vals = [...box.querySelectorAll(".picker-opt input:checked")].map(i => i.parentElement.dataset.opt);
+    $("f"+field).value = vals.join("、");
+    box.querySelectorAll(".picker-opt").forEach(l => l.classList.toggle("checked", !!l.querySelector("input").checked));
+  }
+  function addPickerOption(field, name, checked){
+    const box = $("form").querySelector(`[data-picker="${field}"]`);
+    if(!box) return;
+    const list = box.querySelector(".picker-list"), single = box.dataset.single === "1";
+    if(single && checked){
+      list.querySelectorAll(".picker-opt input").forEach(i => { i.checked = false; i.parentElement.classList.remove("checked"); });
+    }
+    const exists = [...list.querySelectorAll(".picker-opt")].find(l => l.dataset.opt === name);
+    if(exists) exists.querySelector("input").checked = checked;
+    else{
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<label class="picker-opt ${checked?"checked":""}" data-opt="${esc(name)}"><input type="${single?"radio":"checkbox"}" class="picker-opt-input" ${single?`name="pick-${field}" `:""}${checked?"checked":""}>${esc(name)}</label>`;
+      list.appendChild(wrap.firstChild);
+    }
+    const empty = list.querySelector(".picker-empty"); if(empty) empty.remove();
+    syncPicker(field);
+  }
+  function openForm(index, tabOverride, prefill, backTo){
+    const tab = tabOverride || active, s = SCHEMA[tab];
+    const row = index >= 0 ? data[tab][index] : (prefill ? prefill.slice() : s.columns.map(()=>""));
+    let autoId = false;
+    if(index < 0){
+      if(tab === "events" && !norm(row[0]).trim()){ row[0] = nextId("E", data.events); autoId = true; }
+      else if(tab === "characters" && !norm(row[0]).trim()){ row[0] = nextId("C", data.characters); autoId = true; }
+      if(tab === "events"){ row[7] || (row[7]="主线"); row[8] || (row[8]="一般"); row[9] || (row[9]="待梳理"); row[10] || (row[10]=String(new Date().getFullYear())); row[1] || (row[1]=row[10]+"年"); }
+    }
+    editing = {tab, index, back:backTo || null};
+    $("dialogTitle").textContent = (index>=0?"编辑":"新增") + " · " + s.label;
+    $("form").innerHTML = s.columns.map((c,i) => {
+      let ctrl, hint = "";
+      if(tab === "events" && i === 1){
+        const cur = norm(row[1]).trim();
+        ctrl = `<select id="f1">` + timeOptions().map(v => `<option value="${esc(v)}" ${cur===v?"selected":""}>${esc(v)}</option>`).join("") + `</select>`;
+        hint = `<span class="field-hint">年份下拉，自动同步「年份」</span>`;
+      }
+      else if(tab === "events" && i === 10){
+        const ys = yearOptions(), cur = norm(row[10]).trim();
+        if(cur && !ys.includes(Number(cur))) ys.push(Number(cur));
+        ys.sort((a,b) => a - b);
+        ctrl = `<select id="f10">` + ys.map(y => `<option value="${y}" ${cur===String(y)?"selected":""}>${y}年</option>`).join("") + `</select>`;
+        hint = `<span class="field-hint">随故事时间同步</span>`;
+      }
+      else if(tab === "events" && (i === 4 || i === 5)){
+        const kind = i === 4 ? "character" : "faction";
+        ctrl = pickerHtml(i, i === 4 ? "人物" : "派系", pickerOptions(kind), row[i], "multi", kind);
+        hint = `<span class="field-hint">勾选已有，可点右侧新建</span>`;
+      }
+      else if(tab === "characters" && i === 2){
+        ctrl = pickerHtml(i, "派系", pickerOptions("faction"), row[i], "single", "faction");
+        hint = `<span class="field-hint">勾选已有派系，可就地新建</span>`;
+      }
+      else if(tab === "relations" && (i === 0 || i === 1)){
+        ctrl = pickerHtml(i, "人物", pickerOptions("character"), row[i], "single", "character");
+        hint = `<span class="field-hint">勾选已有人物，可就地新建</span>`;
+      }
+      else if(tab === "relations" && i === 2){
+        const types = optionValues(data.relations.map(r => norm(r[2]).trim()));
+        ctrl = `<input id="f2" list="dlgRelTypes" value="${esc(row[2])}" placeholder="如：搭档／相互守护"><datalist id="dlgRelTypes">${types.map(v => `<option value="${esc(v)}">`).join("")}</datalist>`;
+        hint = `<span class="field-hint">可选已有类型，也可输入新类型</span>`;
+      }
+      else if((tab === "relations" && i === 3) || (tab === "characters" && i === 4)){
+        const ids = optionValues(data.events.map(r => norm(r[0]).trim()));
+        ctrl = `<input id="f${i}" list="dlgEventIds" value="${esc(row[i])}" placeholder="如：E01（可留空）"><datalist id="dlgEventIds">${ids.map(v => `<option value="${esc(v)}">`).join("")}</datalist>`;
+        hint = `<span class="field-hint">可选已有事件ID</span>`;
+      }
+      else if(s.selects && s.selects[i]) ctrl = `<select id="f${i}">` + s.selects[i].map(v => `<option value="${esc(v)}" ${norm(row[i])===v?"selected":""}>${esc(v)}</option>`).join("") + `</select>`;
+      else if(s.wide.includes(c)) ctrl = `<textarea id="f${i}" rows="3">${esc(row[i])}</textarea>`;
+      else ctrl = `<input id="f${i}" value="${esc(row[i])}" ${i===0?"required":""}>`;
+      if(i === 0 && autoId) hint = `<span class="id-hint">已自动分配，可修改</span>`;
+      return `<div class="field"><label for="f${i}">${esc(c)}${i===0?" *":""}${hint}</label>${ctrl}</div>`;
+    }).join("");
+    $("mask").classList.add("show"); $("f0").focus();
+  }
+  function closeForm(){ $("mask").classList.remove("show"); editing = null; }
+  function quickAddEvent(year, personIndex){
+    const prefill = new Array(SCHEMA.events.columns.length).fill("");
+    prefill[1] = String(year) + "年"; prefill[2] = "新增记录";
+    prefill[4] = data.characters[personIndex][1]; prefill[7] = guessStage("");
+    prefill[8] = "一般"; prefill[9] = "待梳理"; prefill[10] = String(year);
+    openForm(-1, "events", prefill, "matrix");
+  }
+  function render(){
+    renderTabs();
+    $("ancientBox").style.display = active === "matrix" ? "" : "none";
+    if(active === "matrix"){ renderMatrix(); renderRelationList(); }
+    else{
+      $("matrixBar").classList.remove("show"); $("graphBar").classList.add("show");
+      $("tableScroll").style.display="none"; $("graphArea").classList.add("show");
+      $("search").style.display="none"; $("addBtn").textContent="+ 新增关系";
+      buildGraph(); renderRelationList();
+      $("countInfo").textContent = `关系表：${gNodes.length} 个节点 · ${data.relations.length} 条关系`;
+      $("tipInfo").textContent = "提示：鼠标悬停节点放大并显示人物介绍与关系人物；点击节点固定；拖动可调整布局";
+    }
+  }
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault(); if(!editing) return;
+    const tab = editing.tab, s = SCHEMA[tab];
+    const values = s.columns.map((_,i)=>$("f"+i).value.trim());
+    if(!values[0]){ toast("请选择 " + s.primary); return; }
+    if(tab==="relations" && !values[1]){ toast("请选择 人物B"); return; }
+    if(tab==="relations" && values[0] === values[1]){ toast("人物A 与 人物B 不能是同一人"); return; }
+    if(tab==="events" && !/^\d{4}$/.test(values[10])){ toast("年份请填写 4 位数字，例如 2016"); return; }
+    if(tab==="characters" && /三十六贼/.test(values[2])){ toast("「三十六贼」是结义称号，请填写所属门派；称号可写在身份补充中"); return; }
+    if(tab==="events" && /三十六贼/.test(values[5])){ toast("「三十六贼」是称号而非势力，请填写具体门派或留空"); return; }
+    if(tab==="factions" && /三十六贼/.test(values[1])){ toast("「三十六贼」是结义称号而非势力，请勿新增为派系"); return; }
+    const fx = knownFactions(data), isFx = t => fx.has(norm(t).trim());
+    if(tab==="relations" && (isFx(values[0]) || isFx(values[1]))){
+      toast("人物A／人物B 必须是具体人物；全性、王家等是势力名，不是人物"); return;
+    }
+    if(tab==="characters" && isFx(values[1])){ toast("人物姓名不能是势力名（如全性、王家）"); return; }
+    if(tab==="events" && splitTokens(values[4]).some(isFx)){
+      toast("参与者请勾选具体人物；势力名应填到「派系」栏"); return;
+    }
+    const dup = data[tab].findIndex((r,i)=> i!==editing.index && (tab==="relations" ? relKey(r)===relKey(values) : norm(r[0])===values[0]));
+    if(dup>=0){ toast(tab==="relations" ? "这条关系已存在" : s.primary+" 重复：" + values[0]); return; }
+    const wasAdd = editing.index < 0, back = editing.back;
+    if(wasAdd) data[tab].push(values); else data[tab][editing.index] = values;
+    if(back) active = back;
+    save(data); closeForm(); render(); toast(wasAdd ? "已新增记录" : "已保存修改");
+  });
+  $("form").addEventListener("change", e => {
+    if(!editing) return;
+    if(editing.tab === "events" && e.target.id === "f1"){
+      const y = (norm(e.target.value).match(/(\d{4})/) || [])[1];
+      if(y) $("f10").value = y;
+    } else if(editing.tab === "events" && e.target.id === "f10"){
+      $("f1").value = e.target.value + "年";
+    } else if(e.target.classList && e.target.classList.contains("picker-opt-input")){
+      syncPicker(+e.target.closest("[data-picker]").dataset.picker);
+    }
+  });
+  $("form").addEventListener("input", e => {
+    if(!e.target.classList || !e.target.classList.contains("picker-filter")) return;
+    const q = e.target.value.trim().toLowerCase();
+    const box = e.target.closest("[data-picker]");
+    box.querySelectorAll(".picker-opt").forEach(l => { l.style.display = !q || l.dataset.opt.toLowerCase().includes(q) ? "" : "none"; });
+  });
+  $("form").addEventListener("click", e => {
+    if(!editing) return;
+    const t = e.target.closest("[data-mini-toggle],[data-mini-save],[data-mini-cancel]");
+    if(!t) return;
+    e.preventDefault();
+    const field = +(t.dataset.miniToggle || t.dataset.miniSave || t.dataset.miniCancel);
+    const box = $("form").querySelector(`[data-picker="${field}"]`);
+    const mini = box.querySelector(`[data-mini="${field}"]`);
+    if(t.dataset.miniToggle !== undefined){
+      mini.classList.toggle("show");
+      if(mini.classList.contains("show")) mini.querySelector("[data-new-name]").focus();
+      return;
+    }
+    if(t.dataset.miniCancel !== undefined){ mini.classList.remove("show"); return; }
+    const nameEl = mini.querySelector("[data-new-name]"), name = nameEl.value.trim();
+    if(!name){ toast("请填写名称"); nameEl.focus(); return; }
+    const kind = box.dataset.newKind || (field === 4 ? "character" : "faction");
+    if(kind === "character"){
+      if(data.characters.some(r => norm(r[1]).trim() === name)){ toast("人物已存在：" + name); return; }
+      const faction = mini.querySelector("[data-new-faction]").value.trim();
+      const bio = mini.querySelector("[data-new-bio]").value.trim();
+      data.characters.push([nextId("C", data.characters), name, faction, "", "", bio]);
+      addPickerOption(field, name, true);
+      toast("已新建人物并选中：" + name);
+    } else {
+      if(/三十六贼/.test(name)){ toast("「三十六贼」是结义称号而非势力，请勿新建为派系"); return; }
+      if(data.factions.some(r => norm(r[1]).trim() === name)){ toast("派系已存在：" + name); return; }
+      const stance = mini.querySelector("[data-new-stance]").value.trim();
+      data.factions.push([nextId("F", data.factions), name, stance, ""]);
+      addPickerOption(field, name, true);
+      toast("已新建派系并选中：" + name);
+    }
+    save(data); mini.classList.remove("show");
+  });
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest(".tab"); if(!b) return;
+    active = b.dataset.tab; query=""; $("search").value="";
+    if(active==="matrix"){ pinnedName=null; focusName=null; }
+    render();
+  });
+  $("matrixBar").addEventListener("click", e => {
+    const v = e.target.closest("[data-view]");
+    if(v){ matrixView = v.dataset.view; $("matrixBar").querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on", b===v)); renderMatrix(); }
+  });
+  $("matrixBar").addEventListener("change", e => {
+    if(e.target.id==="yearStart") yearStart = parseInt(e.target.value,10) || 1900;
+    if(e.target.id==="yearEnd") yearEnd = parseInt(e.target.value,10) || 2016;
+    renderMatrix();
+  });
+  $("graphBar").addEventListener("click", e => {
+    if(e.target.id==="relListBtn"){ relListOpen = !relListOpen; renderRelationList(); }
+    else if(e.target.id==="relayoutBtn"){ pinnedName=null; focusName=null; buildGraph(); toast("已重新布局关系网"); }
+    else if(e.target.id==="addPersonBtn") openForm(-1, "characters");
+  });
+  $("graphSearch").addEventListener("input", e => {
+    graphQuery = e.target.value.trim();
+    if(graphQuery){ const n = gNodes.find(x=>x.name.toLowerCase().includes(graphQuery.toLowerCase())); setFocus(n ? n.name : null); }
+    else setFocus(pinnedName);
+  });
+  $("graphInfo").addEventListener("click", e => {
+    const person = e.target.closest("[data-focus-person]");
+    if(person){ pinnedName = person.dataset.focusPerson; setFocus(pinnedName); return; }
+    const ev = e.target.closest("[data-goto-event]");
+    if(ev){
+      active="matrix"; query=focusName; $("search").value=focusName; render();
+      const tr = $("table").querySelector("tbody tr[data-person-row]");
+      if(tr){ tr.scrollIntoView({block:"center",behavior:"smooth"}); tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash"); }
+      return;
+    }
+    const act = e.target.closest("[data-info-act]"); if(!act) return;
+    if(act.dataset.infoAct==="matrix"){
+      active="matrix"; query=focusName; $("search").value=focusName; render();
+      const tr = $("table").querySelector("tbody tr[data-person-row]");
+      if(tr){ tr.scrollIntoView({block:"center",behavior:"smooth"}); tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash"); }
+    }else if(act.dataset.infoAct==="edit") openForm(+act.dataset.charIndex, "characters");
+    else if(act.dataset.infoAct==="addperson"){
+      const pre = new Array(SCHEMA.characters.columns.length).fill("");
+      pre[1] = focusName; pre[2] = "未分类"; openForm(-1, "characters", pre);
+    }
+  });
+  $("relList").addEventListener("click", e => {
+    const p = e.target.closest("[data-focus-person]");
+    if(p){ pinnedName = p.dataset.focusPerson; setFocus(pinnedName); $("graphArea").scrollIntoView({behavior:"smooth"}); return; }
+    const ed = e.target.closest("[data-rel-edit]");
+    if(ed){ openForm(+ed.dataset.relEdit, "relations"); return; }
+    const del = e.target.closest("[data-rel-del]");
+    if(del && confirm("确定删除这条关系吗？")){ data.relations.splice(+del.dataset.relDel,1); save(data); render(); toast("已删除关系"); }
+  });
+  $("table").addEventListener("click", e => {
+    if(active !== "matrix") return;
+    const add = e.target.closest("[data-add-year]");
+    if(add){ quickAddEvent(+add.dataset.addYear, +add.dataset.addPerson); return; }
+    const ev = e.target.closest("[data-event-index]");
+    if(ev){ openForm(+ev.dataset.eventIndex, "events", null, "matrix"); return; }
+    const tr = e.target.closest("tr[data-person-row]");
+    if(tr){ jumpToAppearance(tr); return; }
+  });
+  $("search").addEventListener("input", e => { query = e.target.value.trim(); renderMatrix(); });
+  $("addBtn").addEventListener("click", ()=> active==="matrix" ? openForm(-1,"events",null,"matrix") : openForm(-1,"relations"));
+  $("cancelBtn").addEventListener("click", closeForm);
+  $("mask").addEventListener("click", e => { if(e.target===$("mask")) closeForm(); });
+  document.addEventListener("keydown", e => { if(e.key==="Escape" && $("mask").classList.contains("show")) closeForm(); });
+  window.addEventListener("mouseup", () => { if(dragging){ dragging.fixed=false; dragging=null; $("graphSvg").style.cursor=""; } });
+
+  $("exportBtn").addEventListener("click", ()=>{
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "一人之下角色经历整理.json"; a.click(); URL.revokeObjectURL(a.href);
+    toast("已导出 JSON 备份");
+  });
+  $("importBtn").addEventListener("click", ()=>$("importFile").click());
+  $("importFile").addEventListener("change", e => {
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const obj = JSON.parse(reader.result);
+        if(!obj || !Object.keys(SCHEMA).every(k => Array.isArray(obj[k]))) throw new Error("格式不匹配");
+        if(confirm("导入将覆盖当前所有表的数据，确定继续吗？")){
+          data = mergeNewChapters(normalizeE10E49(stripTitleFromFactions(obj))); save(data); query=""; $("search").value="";
+          pinnedName=null; focusName=null; render(); toast("导入成功");
+        }
+      }catch(err){ toast("导入失败：JSON 格式与数据表结构不匹配"); }
+      e.target.value = "";
+    };
+    reader.readAsText(f,"utf-8");
+  });
+  $("resetBtn").addEventListener("click", ()=>{
+    if(confirm("恢复示例数据将覆盖当前所有修改，确定继续吗？")){
+      data = seedData(); save(data); query=""; $("search").value="";
+      yearStart=1900; yearEnd=2016; pinnedName=null; focusName=null; render(); toast("已恢复示例数据");
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
